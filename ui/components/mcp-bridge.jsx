@@ -4,6 +4,7 @@ import {t} from '../i18n.js'
 import {Button} from './ui/button'
 import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogFooter} from './ui/dialog'
 import {Review} from './terminal.jsx'
+import {mcpCall} from '../diagnostics.js'
 import {executeTool} from '../mcp-live.js'
 
 export default function McpBridge({user,shard}){
@@ -48,8 +49,18 @@ export default function McpBridge({user,shard}){
         try{
           const result=await executeTool({user,shard,approve,verify,active:valid},params.name,params.arguments||{})
           reply={id,result:{shard,...result}}
-        }catch(e){reply={id,error:typeof e==='string'?e:'Desktop operation failed'}}
-        if(valid())await call('answer',reply).catch(()=>{})
+        }catch(e){
+          let error=typeof e==='string'?e:'Desktop operation failed'
+          if(e==='limited'&&valid()){
+            const seconds=await request('rate_remaining',{session:user.session}).catch(()=>0)
+            if(seconds>0)error='limited. Screeps API cooldown up to '+(seconds+1)+'s. Wait before another read.'
+          }
+          reply={id,error}
+        }
+        if(valid()){
+          try{await call('answer',reply);mcpCall(!reply.error)}
+          catch{mcpCall(false)}
+        }
       }
       await request('mcp_listen',{session:user.session,shard,channel})
     }

@@ -1,4 +1,3 @@
-.docs .sectionRail{width:clamp(260px,23vw,338px)}
 .docTitle,.docPath,.docFilter,.docPath a,.docs nav button{display:flex;align-items:center;gap:9px}
 .docTitle small,.docFilter kbd,.docItem,.docs nav small,.docPath,.docCpu{color:var(--muted);font-size:12px}
 .docSkeleton{flex:1;background:var(--hover);margin:var(--page-pad);border-radius:10px}
@@ -19,7 +18,7 @@
 .docGroup{font-weight:530}
 .docs nav .docItem{font-family:var(--mono);font-size:12px}
 .docs nav div .docItem{padding-left:24px}
-.docArticle{flex:1;min-height:0;padding:22px max(var(--page-pad),calc((100% - 940px)/2)) 60px;font-size:14px;line-height:1.72;overflow-wrap:anywhere;user-select:text}
+.docArticle{flex:1;min-height:0;padding:22px var(--reading-inset) 60px;font-size:14px;line-height:1.72;overflow-wrap:anywhere;user-select:text}
 .docPath{flex-wrap:wrap;gap:5px}
 .docPath a{margin-left:auto;gap:4px}
 .docPath a,.docBody button,.docType,.signature b{color:var(--link)}

@@ -1,3 +1,4 @@
+import {RateNotice} from './rate-notice.jsx'
 import {useState} from 'react'
 import {DropdownMenu} from 'radix-ui'
 import {ChevronsUpDown,LogOut,Settings,SwatchBook} from 'lucide-react'
@@ -15,7 +16,7 @@ export function Identity({user,badge}){
   </>
 }
 
-export function AccountMenu({user,badge,go,onLogout}){
+export function AccountMenu({user,badge,go,onLogout,quickLimit}){
   const [error,report]=useState(''),[busy,setBusy]=useState(false)
   async function signOut(){
     if(busy)return
@@ -24,6 +25,7 @@ export function AccountMenu({user,badge,go,onLogout}){
   }
   const identity=<Identity user={user} badge={badge}/>
   return <div className="railBottom">
+    {!user.demo&&<RateNotice automatic={quickLimit} key={user.session} session={user.session}/>}
     <Separator/>
     {error&&<p role="alert">{error}</p>}
     <DropdownMenu.Root modal={false}>

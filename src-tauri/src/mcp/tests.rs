@@ -198,7 +198,7 @@ fn ranks_and_cost_tiers_are_scoped_and_searchable() {
 }
 
 #[test]
-fn stdio_desktop_pipe_validates_and_accepts_a_single_bound_answer() {
+fn stdio_desktop_pipe_handles_consecutive_requests_without_replaying_answers() {
     let fixture = Fixture::new();
     let dir = fixture.0.clone();
     let mut auth = access(&dir);
@@ -224,12 +224,18 @@ fn stdio_desktop_pipe_validates_and_accepts_a_single_bound_answer() {
         .unwrap()
         .block_on(async {
             bridge::listen(dir.clone(), auth.clone(), channel).unwrap();
-            let response = tokio::task::spawn_blocking(move || {
-                call(&dir, &auth, "order_book", json!({"resource":"energy"}))
+            tokio::task::spawn_blocking(move || {
+                for n in 0..32 {
+                    let response = call(&dir, &auth, "order_book", json!({"resource":"energy"}));
+                    assert_eq!(
+                        response["result"]["isError"], false,
+                        "request {n}: {response}"
+                    );
+                    assert_eq!(result(&response)["asks"], json!([1, 2]));
+                }
             })
             .await
             .unwrap();
             bridge::stop();
-            assert_eq!(result(&response)["asks"], json!([1, 2]));
         });
 }

@@ -1,6 +1,20 @@
-import {ArrowLeft} from 'lucide-react'
+import {Globe2,Radar,MapPinned,ChartCandlestick,ArrowLeftRight,ArrowLeft} from 'lucide-react'
 import {Button} from './ui/button'
 import {t} from '../i18n.js'
+
+const sections={
+  roomsWorld:[Globe2,'worldMap'],conflicts:[Radar,'conflicts'],territories:[MapPinned,'territories'],
+  quotes:[ChartCandlestick,'marketPrices'],market:[ArrowLeftRight,'personalData']
+}
+export function SectionLinks({pages,active,select}){
+  return <nav className="sectionLinks" aria-label={t(pages[0])}>
+    {pages.map(page=>{
+      const [Icon,label]=sections[page]
+      return <Button key={page} className="navItem" variant="ghost" aria-current={page===active?'page':undefined}
+        onClick={()=>select(page)}><Icon size={17}/>{t(label)}</Button>
+    })}
+  </nav>
+}
 
 export function Secondary({kind,onBack,sidebar,children,paused=false}){
   return <div className={'shell secondary '+kind} inert={paused}>

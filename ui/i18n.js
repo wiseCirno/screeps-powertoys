@@ -40,6 +40,11 @@ txConfirmed|Matched a game record|已核对游戏记录|Запись найде�
 txFilled|Transferred|实际数量|Объём|実際の数量|實際數量|Quantité réelle|실제 수량|Cantidad real
 txAccepted|Command accepted. Check the game before repeating.|指令已受理，结果尚未核实。请先在游戏中核对，避免重复操作。|Команда принята. Перед повтором проверьте игру.|指令は受理されました。再実行前にゲームで確認してください。|指令已受理，結果尚未核實。請先在遊戲中核對，避免重複操作。|Commande acceptée. Vérifiez dans le jeu avant de réessayer.|명령 접수됨. 반복 전에 게임을 확인하세요.|Comando aceptado. Comprueba el juego antes de repetir.
 txUnknown|Result unknown. Check the game before repeating.|暂时无法确认结果。请先在游戏中核对，避免重复提交。|Результат неизвестен. Проверьте игру перед повтором.|結果は不明です。再実行前にゲームで確認してください。|暫時無法確認結果。請先在遊戲中核對，避免重複提交。|Résultat inconnu. Vérifiez le jeu avant de réessayer.|결과 불명. 다시 시도하기 전에 게임을 확인하세요.|Resultado desconocido. Verifica el juego antes de repetir.
+txCheck|Check routes|检查连通性|Проверить связь|接続を確認|檢查連通性|Vérifier les liaisons|연결 확인|Comprobar rutas
+txReachable|Connected|已连通|Есть связь|接続可能|已連通|Connectés|연결됨|Conectados
+txCheckHint|Read-only console check for one tick. Unmarked rooms are unchecked.|通过控制台只读查询，结果仅代表检测时的 tick。无标记表示未检测。|Запрос в консоли только для чтения на один тик. Без отметки — не проверено.|コンソールで読み取り専用の確認を行います。結果はその tick のみ有効で、無印は未確認です。|透過主控台唯讀查詢，結果僅代表檢測時的 tick。無標記表示未檢測。|Lecture seule via la console pour un tick. Les salles sans icône ne sont pas vérifiées.|콘솔 읽기 전용 조회입니다. 결과는 해당 틱에만 유효하며 표시가 없으면 미확인입니다.|Consulta de solo lectura en la consola para un tick. Las salas sin icono no se han comprobado.
+txCheckFailed|No route result. Check console access and try again.|未收到连通性结果，请检查控制台权限后重试。|Нет ответа. Проверьте доступ к консоли.|結果がありません。コンソール権限を確認してください。|未收到連通性結果，請檢查主控台權限後重試。|Aucun résultat. Vérifiez les droits de la console.|응답이 없습니다. 콘솔 권한을 확인하세요.|Sin respuesta. Comprueba los permisos de la consola.
+txReroute|Choose another terminal or destination and review again. No automatic retry.|请换一个终端或目标房间后重新预览。不会自动重试。|Выберите другой терминал или цель и проверьте снова. Автоповтора нет.|別のターミナルか宛先を選んで再確認してください。自動再試行はしません。|請更換終端或目標房間後重新預覽。不會自動重試。|Changez de terminal ou de destination puis vérifiez à nouveau. Aucun nouvel essai automatique.|다른 터미널이나 목적지를 선택하고 다시 확인하세요. 자동 재시도는 없습니다.|Cambia de terminal o destino y revisa de nuevo. No se reintentará automáticamente.
 txPath|No terminal connection this tick.|此 tick 终端之间未连通。|Нет связи между терминалами.|この tick は接続できません。|此 tick 終端之間未連通。|Terminaux non connectés ce tick.|이번 틱에 터미널 연결 없음.|Sin conexión este tick.
 txBusy|Another request is in progress.|另一笔操作正在处理中。|Другая операция выполняется.|別の操作を処理中です。|另一筆操作正在處理中。|Opération en cours.|다른 작업 처리 중.|Operación en curso.
 txChanged|Details changed. Refresh and review again.|订单、终端或房间归属有变化，请刷新后重新核对。|Данные изменились. Обновите и проверьте.|情報が変わりました。更新して再確認してください。|訂單、終端或房間歸屬有變化，請重新整理後核對。|Les données ont changé. Actualisez et vérifiez.|내용이 바뀌었습니다. 새로고침 후 확인하세요.|Los datos cambiaron. Actualiza y revisa.
@@ -50,7 +55,7 @@ txCooling|Terminal is cooling down.|终端正在冷却。|Терминал ос�
 txStock|Quantity exceeds available units.|数量超过可用量。|Недостаточно ресурсов.|利用可能な数量を超えています。|數量超過可用量。|Quantité indisponible.|가용 수량 초과.|Cantidad no disponible.
 txEnergy|Insufficient energy including freight.|终端能量不足以支付本单及运费。|Не хватает энергии с учётом доставки.|送料を含むエネルギーが不足しています。|終端能量不足以支付本單及運費。|Énergie insuffisante avec le transport.|운송비 포함 에너지 부족.|Energía insuficiente con el envío.
 txCredits|Insufficient credits.|账户余额不足。|Недостаточно кредитов.|残高不足です。|帳戶餘額不足。|Solde insuffisant.|크레딧 부족.|Saldo insuficiente.
-conflicts|PvP rankings|PvP 排行榜|Рейтинг PvP|PvPランキング|PvP 排行榜|Classement PvP|PvP 순위|Clasificación PvP
+conflicts|PvP rankings|PvP 排名|Рейтинг PvP|PvPランキング|PvP 排行榜|Classement PvP|PvP 순위|Clasificación PvP
 market|Financial statistics|财务统计|Финансы|財務統計|財務統計|Finances|재무 통계|Finanzas
 quotes|Market|市场|Рынок|マーケット|市場|Marché|시장|Mercado
 marketColor|Market colors|行情涨跌颜色|Цвета рынка|相場の配色|行情漲跌顏色|Couleurs du marché|시세 색상|Colores del mercado
@@ -164,13 +169,11 @@ forever|Forever|永久保留|Бессрочно|無期限|永久保留|Indéfini
 all|All|全部|Все|すべて|全部|Tout|전체|Todo
 empty|No records|暂无记录|Нет данных|データなし|暫無記錄|Aucune donnée|기록 없음|Sin registros
 emptyShard|No owned rooms on this shard. Try another shard or explore the conflict radar.|这个分片没有主房，可以切换分片或查看战区。|Нет своих комнат. Смените шард или откройте сражения.|所有する部屋がありません。別のシャードを選択してください。|這個分片沒有主房，可以切換分片或檢視戰區。|Aucune salle contrôlée. Changez de shard ou consultez le classement PvP.|소유한 방이 없습니다. 다른 샤드나 PvP 순위를 살펴보세요.|No tienes salas en este shard. Prueba otro o consulta la clasificación PvP.
-expandRoom|Enlarge room map|放大房间地图|Увеличить карту комнаты|ルームの地図を拡大|放大房間地圖|Agrandir la carte|방 지도 확대|Ampliar mapa
-mapInspect|Click a tile to inspect it|点击格子查看坐标和对象|Нажмите на клетку для просмотра|マスをクリックして詳細を表示|點選格子檢視座標和物件|Cliquez sur une case pour l’inspecter|타일을 클릭해 확인하세요|Haz clic en una casilla para inspeccionarla
 rock|Wall|地形墙|Скала|地形の壁|地形牆|Mur|벽|Muro
 swamp|Swamp|沼泽|Болото|沼地|沼澤|Marais|늪|Pantano
 plain|Plain|平地|Равнина|平地|平地|Plaine|평지|Llanura
 unknownGround|Terrain unavailable|地形数据不可用|Рельеф недоступен|地形データなし|地形資料不可用|Terrain indisponible|지형 정보 없음|Terreno no disponible
-live|Open room in Screeps|在游戏中打开房间|Комната|ルーム|在遊戲中開啟房間|Ouvrir dans Screeps|Screeps에서 방 열기|Abrir sala en Screeps
+live|Open room|进入房间|Открыть комнату|部屋を開く|進入房間|Ouvrir la salle|방 열기|Abrir sala
 rooms|Room comparison|房间表现|Комнаты|部屋の比較|房間表現|Comparaison des salles|방별 실적|Comparar salas
 room|Room|房间|Комната|部屋|房間|Salle|방|Sala
 homes|Owned|主房|Свои|所有|主房|Contrôlées|소유|Propias
@@ -200,7 +203,7 @@ source|Source|能源节点|Источник|エネルギー源|能源節點|Sour
 extension|Extension|扩展|Расширение|拡張|擴充套件|Extension|확장 시설|Extensión
 lab|Lab|实验室|Лаборатория|ラボ|實驗室|Laboratoire|연구소|Laboratorio
 wall|Rampart|护盾|Барьер|防壁|護盾|Rempart|방벽|Barrera
-previewRoom|Select a row to inspect a room. ↗ opens Screeps. Stored energy combines storage and terminal.|点击行查看地图，↗ 在游戏中打开。两仓能量合计 Storage 和 Terminal。|Выберите строку для просмотра. ↗ открывает комнату. Запас включает склад и терминал.|行を選択して地図を表示。↗ で実況。貯蔵量は倉庫とターミナルの合計。|點選行檢視地圖，↗ 在遊戲中開啟。兩倉能量合計 Storage 和 Terminal。|Sélectionnez une ligne pour voir la salle. ↗ ouvre Screeps. L’énergie stockée inclut entrepôt et terminal.|행을 선택하면 방이 표시됩니다. ↗로 Screeps를 엽니다. 저장 에너지는 창고와 터미널의 합계입니다.|Selecciona una fila para ver la sala. ↗ abre Screeps. Se suma la energía del almacén y la terminal.
+previewRoom|Select a row to preview a room or its name to open it. Stored energy combines storage and terminal.|点击行预览，点击房间号进入房间。两仓能量合计 Storage 和 Terminal。|Выберите строку для просмотра или название для перехода в комнату. Запас включает склад и терминал.|行でプレビュー、部屋名で部屋を開きます。貯蔵量は倉庫とターミナルの合計。|點選列預覽，點選房間名稱進入房間。兩倉能量合計 Storage 和 Terminal。|Sélectionnez une ligne pour un aperçu ou le nom pour ouvrir la salle. L’énergie stockée inclut entrepôt et terminal.|행을 선택하면 미리 보고 방 이름을 누르면 방이 열립니다. 저장 에너지는 창고와 터미널의 합계입니다.|Selecciona una fila para una vista previa o el nombre para abrir la sala. Se suma la energía del almacén y la terminal.
 skipped|Skipped|未计入|Пропущено|除外|未計入|Ignorées|건너뜀|Omitidas
 credits|Account credits|账户余额|Кредиты|クレジット|帳戶餘額|Solde du compte|계정 잔액|Saldo de la cuenta
 powerTab|Power|Power|Power|Power|Power|Power|Power|Power
@@ -210,7 +213,7 @@ powerBuffer|Power in spawns|待处理 Power|Power в Power Spawn|処理待ち Po
 accountPower|Account Power|账号 Power|Power аккаунта|アカウント Power|帳號 Power|Power du compte|계정 Power|Power de la cuenta
 toNext|To next GPL|距下一级 GPL|До следующего GPL|次の GPL まで|距下一級 GPL|Prochain GPL|다음 GPL까지|Siguiente GPL
 power|Power processed|已处理 Power|Обработано Power|処理 Power|已處理 Power|Power traité|처리한 Power|Power procesado
-territories|Room rankings|房间数量榜|Владения|所有部屋ランキング|房間數量榜|Classement des salles|방 수 순위|Ranking de salas
+territories|Room rankings|房间排名|Владения|所有部屋ランキング|房間數量榜|Classement des salles|방 수 순위|Ranking de salas
 ownership|Rooms by player|玩家房间排名|Комнаты игроков|プレイヤー別の部屋数|玩家房間排名|Salles par joueur|플레이어별 방|Salas por jugador
 distribution|Room distribution|房间分布|Карта владений|部屋の分布|房間分佈|Répartition des salles|방 분포|Distribución de salas
 controlPoints|Control points|控制点|Очки контроля|制御ポイント|控制點|Points de contrôle|제어 점수|Puntos de control
@@ -240,6 +243,7 @@ players|Contributors|伤害贡献者|Игроки|プレイヤー|傷害貢獻�
 damage|PvP damage|累计伤害|Урон PvP|累計ダメージ|累計傷害|Dégâts PvP|PvP 피해량|Daño PvP
 recent|Last clash|最近交战|Последний бой|直近の戦闘|最近交戰|Dernier combat|최근 교전|Último combate
 replay|Replay|回放|Повтор|リプレイ|回放|Revoir|다시 보기|Repetición
+replayUnavailable|No recording is available for this tick. Try again later or return to live.|该 tick 的回放暂不可用，可以稍后重试或返回实时画面。|Для этого тика нет записи. Повторите позже или вернитесь в эфир.|このティックの記録は利用できません。後でもう一度試すか、ライブに戻ってください。|此 tick 的回放暫不可用，請稍後重試或返回即時畫面。|Aucun enregistrement pour ce tick. Réessayez plus tard ou revenez au direct.|이 틱의 기록을 볼 수 없습니다. 나중에 다시 시도하거나 실시간 화면으로 돌아가세요.|No hay grabación para este tick. Vuelve a intentarlo más tarde o regresa al directo.
 ago|ticks ago|tick 前|тиков назад|tick 前|tick 前|ticks passés|틱 전|ticks atrás
 heat|Conflict map|冲突分布|Карта боёв|戦闘分布|衝突分佈|Carte des combats|교전 지도|Mapa de combates
 low|Low|低|Мин.|低|低|Faible|낮음|Bajo
@@ -339,10 +343,24 @@ appearanceHint|Customize the colors and typography of PowerToys.|选择应用的
 saved|Saved|已保存|Сохранено|保存済み|已儲存|Enregistré|저장됨|Guardado
 hide|Hide token|隐藏令牌|Скрыть токен|トークンを隠す|隱藏權杖|Masquer le jeton|토큰 숨기기|Ocultar token
 show|Show token|显示令牌|Показать токен|トークンを表示|顯示權杖|Afficher le jeton|토큰 표시|Mostrar token
+diagnostics|Diagnostics|诊断日志|Диагностика|診断ログ|診斷日誌|Diagnostic|진단 로그|Diagnóstico
+saveLogs|Record diagnostics|记录诊断日志|Вести журнал|診断ログを記録|記錄診斷日誌|Activer les journaux|진단 기록|Registrar diagnóstico
+diagnosticsHint|Network status and latency, map rendering time, long tasks, errors and MCP call counts.|记录网络状态和耗时、地图绘制耗时、界面长任务、错误及 MCP 调用次数。|Состояние сети, задержки, время отрисовки, долгие задачи, ошибки и вызовы MCP.|通信状態と遅延、地図描画時間、長いタスク、エラーと MCP 呼び出し回数を記録します。|記錄網路狀態與耗時、地圖繪製耗時、介面長任務、錯誤與 MCP 呼叫次數。|État du réseau, latence, rendu de la carte, tâches longues, erreurs et appels MCP.|네트워크 상태 및 지연, 지도 렌더링 시간, 긴 작업, 오류 및 MCP 호출 수.|Estado de red, latencia, tiempo de dibujo, tareas largas, errores y llamadas MCP.
+logRetention|Keep logs for|日志保留时间|Срок хранения|保存期間|日誌保留時間|Durée de conservation|로그 보관 기간|Conservar durante
+logLimit|Up to 4 MiB per UTC day. Shorter retention removes older files immediately.|按 UTC 日期分文件，每天最多 4 MiB。缩短保留时间后会立即清理过期文件。|До 4 МиБ в сутки по UTC. Старые файлы удаляются при сокращении срока.|UTC の日付ごとに最大 4 MiB。期間を短くすると期限切れのファイルを削除します。|依 UTC 日期分檔，每天最多 4 MiB。縮短期限會立即清除過期檔案。|4 Mio par jour UTC. Réduire la durée supprime les anciens fichiers.|UTC 기준 하루 최대 4 MiB. 기간을 줄이면 만료된 파일이 즉시 삭제됩니다.|Máximo 4 MiB por día UTC. Al reducir el plazo se borran los archivos caducados.
+logFiles|Local files|本地日志文件|Локальные файлы|ローカルファイル|本機日誌檔案|Fichiers locaux|로컬 파일|Archivos locales
+localLogs|Stored only on this device. Excludes tokens, code, messages and response bodies.|仅保存在本机。日志不含令牌、脚本、消息正文和接口返回内容。|Только на устройстве. Без токенов, кода, сообщений и тел ответов.|この端末にのみ保存。トークン、コード、メッセージ、応答本文は除外します。|僅儲存在本機，不含權杖、程式碼、訊息及回應內容。|Sur cet appareil uniquement, sans jetons, code, messages ni corps des réponses.|이 기기에만 저장됩니다. 토큰, 코드, 메시지, 응답 본문은 제외됩니다.|Solo en este dispositivo. Se excluyen tokens, código, mensajes y cuerpos de respuesta.
+openLogs|Open folder|打开文件夹|Открыть папку|フォルダーを開く|開啟資料夾|Ouvrir le dossier|폴더 열기|Abrir carpeta
+confirmClearLogs|Delete all diagnostic logs on this device?|确定删除本机所有诊断日志吗？|Удалить все журналы диагностики?|診断ログをすべて削除しますか？|確定刪除所有診斷日誌嗎？|Supprimer tous les journaux de diagnostic ?|모든 진단 로그를 삭제할까요?|¿Borrar todos los registros de diagnóstico?
+logsCleared|Logs cleared|日志已清空|Журналы очищены|消去しました|日誌已清空|Journaux effacés|로그를 지웠습니다|Registros borrados
+logError|Could not access diagnostics.|无法访问诊断日志。|Журнал недоступен.|診断ログにアクセスできません。|無法存取診斷日誌。|Journaux indisponibles.|진단 로그에 접근할 수 없습니다.|No se pudo acceder a los registros.
+restoreWindow|Restore window|还原窗口|Восстановить окно|元に戻す|還原視窗|Restaurer la fenêtre|창 복원|Restaurar ventana
 minimize|Minimize|最小化|Свернуть|最小化|最小化|Réduire|최소화|Minimizar
 maximize|Maximize or restore|最大化或还原|Развернуть или восстановить|最大化・元に戻す|最大化或還原|Agrandir ou restaurer|최대화 또는 복원|Maximizar o restaurar
 close|Close|关闭|Закрыть|閉じる|關閉|Fermer|닫기|Cerrar
 collapse|Toggle sidebar|切换侧栏|Боковая панель|サイドバーの切り替え|切換側欄|Afficher ou masquer la barre latérale|사이드바 전환|Alternar barra lateral
+navBack|Back|后退|Назад|戻る|上一頁|Précédent|뒤로|Atrás
+navForward|Forward|前进|Вперёд|進む|下一頁|Suivant|앞으로|Adelante
 keyboard|Keyboard shortcuts|键盘快捷键|Горячие клавиши|キーボードショートカット|鍵盤快捷鍵|Raccourcis clavier|키보드 단축키|Atajos de teclado
 liveAccount|Connected|已连接|Подключено|接続済み|已連線|Connecté|연결됨|Conectado
 localOnly|Session only|仅本次会话|До выхода|セッションのみ|僅本次會話|Session uniquement|세션 전용|Solo sesión
@@ -464,6 +482,79 @@ deprecated|Deprecated|已弃用|Устарело|非推奨|已淘汰|Obsolète|�
 copyCode|Copy code|复制代码|Копировать код|コードをコピー|複製程式碼|Copier le code|코드 복사|Copiar código
 copied|Copied|已复制|Скопировано|コピー済み|已複製|Copié|복사됨|Copiado
 clearSearch|Clear search|清空搜索|Очистить поиск|検索をクリア|清除搜尋|Effacer|검색 지우기|Borrar búsqueda
+devTools|Developer tools|开发工具|Разработка|開発ツール|開發工具|Développement|개발 도구|Desarrollo
+script|Script|脚本|Скрипт|スクリプト|腳本|Script|스크립트|Script
+scriptBranch|Branch|分支|Ветка|ブランチ|分支|Branche|브랜치|Rama
+activeCode|Active|运行中|Активная|実行中|執行中|Active|활성|Activa
+scriptCommit|Commit to branch|提交到分支|Записать в ветку|ブランチに反映|提交至分支|Publier sur la branche|브랜치에 반영|Publicar en la rama
+scriptWarn|This updates the server branch. Active code will run in the game.|将更新服务器上的分支。运行中的分支会直接影响游戏。|Ветка обновится на сервере. Активный код запустится в игре.|サーバーのブランチを更新します。実行中のコードはゲームに反映されます。|將更新伺服器上的分支。執行中的分支會直接影響遊戲。|La branche sera mise à jour sur le serveur. Le code actif sera exécuté en jeu.|서버 브랜치가 업데이트됩니다. 활성 코드는 게임에서 실행됩니다.|Se actualizará la rama del servidor. El código activo se ejecutará en el juego.
+scriptLeave|Discard your script edits and leave?|放弃未提交的脚本修改并离开？|Выйти без сохранения скрипта?|変更を破棄して戻りますか？|捨棄未提交的腳本變更並離開？|Quitter sans enregistrer le script ?|스크립트 변경 사항을 버리고 나갈까요?|¿Descartar los cambios y salir?
+staleScript|This module changed on the server. Copy your edits before reloading.|服务器上的模块已更改，请复制草稿后再刷新。|Модуль изменён на сервере. Скопируйте правки перед обновлением.|サーバー上の内容が変わりました。変更をコピーしてから再読み込みしてください。|伺服器上的模組已變更，請先複製草稿再重新整理。|Le module a changé sur le serveur. Copiez vos modifications avant de recharger.|서버 모듈이 변경되었습니다. 새로 고치기 전에 수정 내용을 복사하세요.|El módulo cambió en el servidor. Copia tus cambios antes de recargar.
+console|Console|控制台|Консоль|コンソール|控制台|Console|콘솔|Consola
+logs|Logs|日志|Журнал|ログ|日誌|Journaux|로그|Registros
+quickLimit|One-click API limit approval|一键确认解除 API 限流|Быстрое снятие лимитов API|API 制限をワンクリックで解除|一鍵確認解除 API 限流|Levée des limites API en un clic|한 번에 API 제한 해제|Quitar límites de API en un clic
+quickLimitHelp|When limited, open the Screeps approval page automatically. Click Proceed there once to confirm.|遇到限流时自动显示官方确认页，点击一次 Proceed 即可确认。同一轮限流只弹出一次。|При ограничении автоматически открывается страница Screeps. Для подтверждения нажмите Proceed.|制限時に公式の確認画面を自動で開きます。Proceed を押して確認してください。|遇到限流時自動顯示官方確認頁，點選 Proceed 即可確認。同一輪只彈出一次。|En cas de limite, ouvrir automatiquement la page de Screeps. Cliquez sur Proceed pour confirmer.|제한 시 공식 확인 창이 자동으로 열립니다. Proceed를 눌러 승인하세요.|Abre automáticamente la página de Screeps al llegar al límite. Pulsa Proceed para confirmar.
+liftLimit|Lift API limits|解除 API 限流|Снять лимиты API|API 制限を解除|解除 API 限流|Lever les limites API|API 제한 해제|Quitar límites de API
+limitHelp|Confirm on the official Screeps page to lift limits for this token for two hours. You can also wait for the limit to reset.|在下方 Screeps 官方页面确认，可为当前令牌解除两小时限流。也可以等待限额恢复。|Подтвердите на странице Screeps, чтобы снять лимиты токена на два часа, или дождитесь сброса.|Screeps 公式ページで確認すると、このトークンの制限が2時間解除されます。リセットを待つこともできます。|在下方 Screeps 官方頁面確認，可為目前權杖解除兩小時限流。也可以等待額度恢復。|Confirmez sur la page de Screeps pour lever les limites du jeton pendant deux heures ou attendez leur réinitialisation.|Screeps 공식 페이지에서 확인하면 현재 토큰의 제한이 2시간 동안 해제됩니다. 초기화까지 기다릴 수도 있습니다.|Confirma en Screeps para quitar los límites del token durante dos horas o espera a que se restablezcan.
+streamLive|Live|实时|В эфире|ライブ|即時|En direct|실시간|En directo
+linking|Connecting…|连接中…|Подключение…|接続中…|連線中…|Connexion…|연결 중…|Conectando…
+relink|Reconnecting…|正在重连…|Переподключение…|再接続中…|重新連線中…|Reconnexion…|다시 연결 중…|Reconectando…
+streamPaused|Paused|已暂停|Пауза|一時停止|已暫停|En pause|일시 정지|En pausa
+streamLimit|Room subscription limit|房间订阅已达上限|Лимит подписок|ルーム購読上限|房間訂閱已達上限|Limite de salons atteinte|방 구독 한도|Límite de suscripciones
+holdTick|Pause view|暂停画面|Приостановить|表示を一時停止|暫停畫面|Suspendre la vue|화면 일시 정지|Pausar vista
+goLive|Return to live|回到最新画面|В эфир|ライブに戻る|回到即時畫面|Retour au direct|실시간으로|Volver al directo
+playReplay|Play replay|播放回放|Воспроизвести|再生|播放回放|Lire le replay|다시 보기 재생|Reproducir
+previousTick|Previous tick|上一帧|Предыдущий тик|前のティック|上一幀|Tick précédent|이전 틱|Tick anterior
+nextTick|Next tick|下一帧|Следующий тик|次のティック|下一幀|Tick suivant|다음 틱|Tick siguiente
+resetZoom|Reset zoom|重置缩放|Сбросить масштаб|ズームをリセット|重設縮放|Réinitialiser le zoom|확대/축소 재설정|Restablecer zoom
+recentTicks|Recent room ticks|最近收到的房间 Tick|Последние тики|直近のティック|最近收到的房間 Tick|Ticks récents|최근 틱|Ticks recientes
+snapshotLabel|Snapshot|快照|Снимок|スナップショット|快照|Instantané|스냅샷|Captura
+onlyErrors|Errors|错误|Ошибки|エラー|錯誤|Erreurs|오류|Errores
+findLog|Search logs|搜索日志|Поиск в журнале|ログを検索|搜尋日誌|Rechercher dans les journaux|로그 검색|Buscar en registros
+clearLog|Clear logs|清空日志|Очистить журнал|ログを消去|清空日誌|Effacer les journaux|로그 지우기|Borrar registros
+latestLog|Jump to latest|跳到最新日志|К последней записи|最新へ|跳到最新日誌|Aller au dernier|최신 로그|Ir al último
+waitLogs|Waiting for console output…|等待游戏控制台输出…|Ожидание вывода…|出力を待っています…|等待遊戲控制台輸出…|En attente de la console…|콘솔 출력 대기 중…|Esperando salida de la consola…
+noLogs|No matching entries|没有匹配的日志|Совпадений нет|一致するログなし|沒有符合的日誌|Aucun résultat|일치하는 로그 없음|Sin resultados
+previousCmd|Previous command|上一条命令|Предыдущая команда|前のコマンド|上一條指令|Commande précédente|이전 명령|Comando anterior
+cmdRun|Run|执行|Выполнить|実行|執行|Exécuter|실행|Ejecutar
+cmdHelp|Runs in the game on this shard. ↑ ↓ history|直接在当前分片的游戏中执行。↑ ↓ 切换历史命令|Выполняется в игре на этом шарде. ↑ ↓ история|このシャードのゲーム内で実行します。↑ ↓ 履歴|直接在目前分片的遊戲中執行。↑ ↓ 歷史指令|Exécution en jeu sur ce shard. ↑ ↓ historique|현재 샤드에서 실행합니다. ↑ ↓ 기록|Se ejecuta en el juego en este shard. ↑ ↓ historial
+demoCommand|Demo only · Try Game.time|仅演示，可试用 Game.time|Демо · Попробуйте Game.time|デモ専用 · Game.time|僅示範，可試用 Game.time|Démo · Essayez Game.time|데모 전용 · Game.time|Demo · Prueba Game.time
+findKey|Find a key or path|搜索键名或路径|Найти ключ или путь|キーまたはパスを検索|搜尋鍵名或路徑|Rechercher une clé ou un chemin|키 또는 경로 검색|Buscar clave o ruta
+moreKeys|More keys|展开更多|Ещё ключи|もっと表示|展開更多|Plus de clés|더 보기|Más claves
+pickKey|Select a Memory entry to inspect its JSON.|选择左侧节点，查看和编辑 JSON。|Выберите элемент Memory для просмотра JSON.|左から項目を選び、JSON を表示します。|選擇左側節點，檢視與編輯 JSON。|Choisissez une entrée pour afficher son JSON.|왼쪽에서 항목을 선택해 JSON을 확인하세요.|Selecciona una entrada para ver su JSON.
+keyReadOnly|Read-only path|此路径仅可查看|Только чтение|読み取り専用|此路徑僅供檢視|Lecture seule|읽기 전용|Solo lectura
+jsonInvalid|Invalid or unsafe JSON|JSON 无效或含不安全的值|Недопустимый JSON|無効な JSON|JSON 無效或含不安全的值|JSON non valide|잘못된 JSON|JSON no válido
+reviewEdit|Review change|核对修改|Проверить|変更を確認|核對修改|Vérifier|변경 검토|Revisar cambio
+confirmEdit|Replace the value above with this JSON?|用下方 JSON 替换上方原值？|Заменить значение выше этим JSON?|上の値を下の JSON で置き換えますか？|用下方 JSON 取代上方原值？|Remplacer la valeur par le JSON ci-dessous ?|위 값을 아래 JSON으로 바꿀까요?|¿Reemplazar el valor anterior por este JSON?
+undoEdit|Discard edits|撤销修改|Отменить изменения|変更を破棄|復原修改|Annuler les modifications|변경 취소|Descartar cambios
+memoryQueued|Submitted. Refresh after the next tick to verify.|已提交，下个 Tick 后刷新核对。|Отправлено. Обновите после следующего тика.|送信済み。次のティック後に更新して確認してください。|已提交，下個 Tick 後重新整理核對。|Envoyé. Actualisez après le prochain tick.|제출됨. 다음 틱 후 새로 고침하세요.|Enviado. Actualiza tras el próximo tick.
+staleMemory|This value changed in the game. Refresh before editing again.|游戏内的值已改变，请刷新后重新编辑。|Значение изменилось. Обновите данные.|値が変わりました。更新してください。|遊戲內的值已改變，請重新整理後再編輯。|Valeur modifiée en jeu. Actualisez avant de réessayer.|게임 값이 변경되었습니다. 새로 고침하세요.|El valor cambió en el juego. Actualiza antes de editar.
+memoryForm|Form|表单|Форма|フォーム|表單|Formulaire|양식|Formulario
+roomsWorld|World|世界|Мир|ワールド|世界|Monde|세계|Mundo
+marketPrices|Quotes|行情|Котировки|相場|行情|Cotations|시세|Cotizaciones
+personalData|Personal data|个人数据|Мои данные|個人データ|個人資料|Données personnelles|개인 데이터|Datos personales
+mapLayer|Map layer|地图图层|Слой карты|マップレイヤー|地圖圖層|Couche de carte|지도 레이어|Capa del mapa
+mapOwners|Room control|房间归属|Контроль комнат|ルームの支配|房間歸屬|Contrôle des salles|방 소유권|Control de salas
+mapMinerals|Minerals|矿物分布|Минералы|鉱物分布|礦物分佈|Minéraux|광물 분포|Minerales
+mapNodes|Terminal network|终端网络|Сеть терминалов|ターミナル網|終端網路|Réseau de terminaux|터미널 네트워크|Red de terminales
+mapLayout|Room layouts|简易布局|Планировка комнат|ルーム配置|簡易佈局|Plans des salles|방 배치|Planos de salas
+mapDensity|Density|密度|Плотность|密度|密度|Densité|밀도|Densidad
+nodeActive|Active|节点正常|Активен|稼働中|節點正常|Actif|활성|Activo
+nodeDamage|Active · damaged|受损，仍可用|Активен · повреждён|稼働中・損傷あり|受損，仍可用|Actif · endommagé|활성 · 손상|Activo · dañado
+nodeRepair|Regrowing|节点恢复中|Восстанавливается|再生中|節點恢復中|En régénération|재생 중|Regenerándose
+noNode|No node|无节点|Нет узла|ノードなし|無節點|Aucun nœud|노드 없음|Sin nodo
+mapAccess|Check map read permissions|请检查地图读取权限|Проверьте доступ к карте|マップの読取権限を確認|請檢查地圖讀取權限|Vérifiez les droits de lecture de la carte|지도 읽기 권한 확인|Comprueba los permisos del mapa
+mapStreamError|Layout stream unavailable|布局订阅不可用|Планы недоступны|配置を取得できません|佈局訂閱無法使用|Plans indisponibles|배치를 불러올 수 없음|Planos no disponibles
+zoomForLayout|Zoom to 45% to see layouts|放大到 45% 查看布局|Увеличьте до 45% для просмотра|45% まで拡大すると配置を表示|放大至 45% 查看佈局|Zoomez à 45 % pour voir les plans|45%로 확대해 배치 보기|Amplía al 45 % para ver planos
+worldMap|World map|世界地图|Карта мира|ワールドマップ|世界地圖|Carte du monde|세계 지도|Mapa mundial
+findRoom|Find a room|搜索房间|Найти комнату|ルームを検索|搜尋房間|Chercher une salle|방 검색|Buscar sala
+recenter|Center on first room|定位首个房间|К первой комнате|最初のルームへ|定位首個房間|Centrer sur la première salle|첫 번째 방으로|Centrar en la primera sala
+zoomIn|Zoom in|放大|Приблизить|拡大|放大|Agrandir|확대|Acercar
+zoomOut|Zoom out|缩小|Отдалить|縮小|縮小|Réduire|축소|Alejar
+mapHint|Drag to pan · Scroll to zoom|拖动平移 · 滚轮缩放|Перетаскивание · Масштаб колесом|ドラッグで移動 · スクロールで拡大縮小|拖動平移 · 滾輪縮放|Glisser pour déplacer · Molette pour zoomer|드래그로 이동 · 휠로 확대|Arrastra para mover · Rueda para ampliar
+tileFailed|Some map tiles are unavailable|部分地图区块未加载|Часть карты недоступна|一部のマップが読み込めません|部分地圖區塊未載入|Certaines tuiles sont indisponibles|일부 지도 타일 사용 불가|Parte del mapa no está disponible
+roomOwner|Owner|所属玩家|Владелец|所有者|所屬玩家|Propriétaire|소유자|Propietario
+roomStore|Storage|库存|Хранилище|貯蔵|庫存|Stock|저장량|Almacén
 docsUnavailable|Could not refresh the API reference.|官方 API 文档更新失败。|Не удалось обновить справочник.|API 資料の更新に失敗しました。|無法更新 API 文件。|Échec de la mise à jour du guide API.|API 문서를 갱신할 수 없습니다.|No se pudo actualizar la documentación.`.split('\n').map(row=>{
   const [key,...values]=row.split('|')
   return [key,values]

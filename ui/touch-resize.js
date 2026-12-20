@@ -6,9 +6,9 @@ export function resizeEdge(x,y,width,height){
   return (y<corner?'n':y>height-corner?'s':'')+(x<corner?'w':x>width-corner?'e':'')
 }
 
-export function installTouchResize(invoke,desktop){
+export function installTouchResize(invoke,desktop,onMaximize){
   let maximized=false
-  const check=()=>desktop.isMaximized().then(value=>{maximized=value}).catch(()=>{})
+  const check=()=>desktop.isMaximized().then(value=>{maximized=value;onMaximize?.(value)}).catch(()=>{})
   window.addEventListener('resize',check)
   check()
   let drag,raf=0,pending=false

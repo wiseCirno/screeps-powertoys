@@ -1,6 +1,7 @@
 // Screeps wordmark geometry from https://screeps.com/a/logotype.svg
 export function Logotype(){
-  return <svg className="wordmark" viewBox="0 0 323 26" role="img" aria-label="Screeps PowerToys">
+  // Center the letter bodies on y=10 and leave room for descenders.
+  return <svg className="wordmark" viewBox="0 -6 323 32" role="img" aria-label="Screeps PowerToys">
     <polygon className="cls-2" points="6.59 13.76 6.58 13.76 2.81 9.99 6.58 6.22 6.59 6.22 6.59 3.41 3.41 6.58 3.41 6.58 0 9.99 5.18 15.17 5.18 15.17 6.59 16.58 6.59 13.76"/>
     <path className="cls-2" d="M15.71,19a26.59,26.59,0,0,1-5.61-.77l.49-1.93s4,1,6.35.62,3.13-1.25,3.23-3c.07-1.26-.35-2.75-4.23-3.12-1.59-.15-3.83-.53-5-2a4,4,0,0,1-.77-3.12c.52-4.11,4.18-4.4,5.75-4.53a20.75,20.75,0,0,1,6.05.63l-.51,1.92A19,19,0,0,0,16,3c-2.35.19-3.67.69-3.94,2.8a2.08,2.08,0,0,0,.35,1.63c.55.69,1.75,1.11,3.67,1.29,2.86.27,6.23,1.4,6,5.2-.22,4.07-3.72,4.67-4.88,4.87A9.37,9.37,0,0,1,15.71,19Z"/>
 		<g className="c">

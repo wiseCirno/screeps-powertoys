@@ -1,0 +1,73 @@
+.roomStage{position:relative;width:100%;aspect-ratio:1;background:#181818}
+.roomLayer{position:absolute;inset:0;transform-origin:0 0}
+.roomStage:not([data-engine=ready]) .roomLayer{visibility:hidden}
+.roomLayer canvas{display:block;width:100%;height:100%}
+.roomStage .roomSkeleton{position:absolute;inset:0;background:var(--hover)}
+.roomStage[aria-busy=true]{background:var(--bg)}
+.roomStage .retryRoom{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.roomStage .retryRoom svg{width:16px}
+.mapState{position:absolute;left:6px;bottom:6px;background:#111d;color:#eee;padding:4px 8px;border-radius:6px;font:500 11px/1.35 var(--typeface);white-space:normal;max-width:72%}
+.streamTag,.mapState{display:flex;gap:6px;align-items:center}
+.streamTag::before,.mapState::before{content:"";height:7px;aspect-ratio:1;border-radius:50%;flex:none;background:currentColor}
+[data-state=streamLive]:is(.streamTag,.mapState)::before{background:#43d9a3}
+.roomWindow{position:relative;flex:1;min-height:0;overflow:clip}
+.roomNavigator{
+  position:relative;height:100%;isolation:isolate;min-width:0;min-height:0;
+  touch-action:none;outline:none;cursor:default
+}
+.roomPlane{
+  position:absolute;top:0;left:0;aspect-ratio:1;container-type:size;
+  transform-origin:0 0;will-change:transform;--pixel:1px
+}
+.roomPlane .roomViewport,.roomPlane .neighbor[data-slot]{border-radius:clamp(5 * var(--pixel),1.5cqw,12 * var(--pixel))}
+.roomPlane .roomViewport{box-shadow:0 4px 18px #0002}
+.roomNavigator .roomViewport{position:relative;overflow:hidden;cursor:default}
+.roomNavigator canvas{cursor:default!important}
+.hoverTile{position:absolute;inset:0 auto auto 0;width:2%;height:2%;background:#fff2;pointer-events:none}
+.roomViewport:has(.roomStage:not([data-engine=ready])) .hoverTile{display:none}
+@media(forced-colors:active){.hoverTile{outline:1px solid Highlight;outline-offset:-1px}}
+.roomNavigator .neighbor[data-slot]{
+  --lane:max(40 * var(--pixel),14cqw);--gap:clamp(5 * var(--pixel),1.1cqw,12 * var(--pixel));
+  position:absolute;padding:0;min-width:0;cursor:pointer;
+  color:color-mix(in srgb,var(--fg) 13%,transparent);background:transparent;
+  transition:background-color .16s,color .16s;touch-action:manipulation
+}
+.roomNavigator .neighbor:is(:hover,:focus-visible,:active){
+  color:color-mix(in srgb,var(--fg) 48%,transparent);
+  background:color-mix(in srgb,var(--fg) 6%,transparent)
+}
+.roomNavigator .neighbor i{
+  display:block;flex:none;width:max(22 * var(--pixel),10cqw);height:max(7 * var(--pixel),3cqw);
+  background:currentColor;clip-path:polygon(0 100%,50% 0,100% 100%);pointer-events:none
+}
+.roomPlane .neighbor:is(.north,.south){left:0;width:100%;height:calc(var(--lane) - var(--gap))}
+.roomPlane .neighbor:is(.west,.east){top:0;height:100%;width:calc(var(--lane) - var(--gap))}
+.roomPlane .north{bottom:calc(100% + var(--gap))}
+.roomPlane .east{left:calc(100% + var(--gap))}
+.roomPlane .south{top:calc(100% + var(--gap))}
+.roomPlane .west{right:calc(100% + var(--gap))}
+.roomPlane .east i{transform:rotate(90deg)}
+.roomPlane .south i{transform:rotate(180deg)}
+.roomPlane .west i{transform:rotate(-90deg)}
+@media(forced-colors:active){.roomNavigator .neighbor i{forced-color-adjust:none;background:ButtonText}}
+@media(pointer:coarse){.roomNavigator .neighbor[data-slot]{color:var(--muted)}}
+.roomTools,.roomZoom{display:flex;flex-direction:column;gap:5px}
+.roomTools{position:absolute;top:14px;left:16px;gap:12px}
+.roomTools>.iconBtn,.roomZoom .iconBtn,.playControls,.retryStream[data-slot]{
+  background:var(--card);color:var(--fg);border-radius:9px;box-shadow:0 2px 10px #0003
+}
+.roomTools>.iconBtn,.roomZoom .iconBtn{width:40px;height:40px}
+.roomTools>.iconBtn svg,.roomZoom .iconBtn svg{width:19px;height:19px}
+.roomTools .iconBtn:is(:hover,:focus-visible){background:var(--hover)}
+.roomTools .iconBtn[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.roomTools .iconBtn:disabled{opacity:1;color:var(--muted)}
+.playControls,.retryStream[data-slot]{position:absolute;top:0;left:48px;display:flex;align-items:center;gap:5px;padding:4px 7px;min-height:40px;max-width:calc(100cqw - 88px)}
+.playControls b{font:500 12px var(--mono);white-space:nowrap}
+.playControls input{width:130px;min-width:44px;flex:1;accent-color:var(--accent)}
+.retryStream[data-slot]{white-space:normal;width:max-content;font-size:12px}
+@container(max-width:465px){.playControls input{display:none}.playControls{gap:1px}}
+.limitHint[data-slot]{color:var(--link);white-space:normal;width:100%;height:auto;min-height:36px;line-height:1.4;text-align:left;justify-content:flex-start;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.limitDialog[data-slot]{background:var(--raised);padding:22px;max-height:calc(100vh - 82px);overflow:auto}
+.limitDialog iframe{width:100%;height:min(50vh,480px);border:0;border-radius:10px;background:#202020}
+.limitDialog a{display:flex;align-items:center;gap:5px;color:var(--link)}
+.limitDialog p{color:var(--muted);font-size:13px}

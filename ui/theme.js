@@ -33,7 +33,7 @@ export function paint(theme,values){
   root.dataset.theme=values.mode
   root.dataset.motion=theme.motion?'on':'off'
   root.classList.toggle('dark',values.mode==='dark')
-  root.style.zoom=theme.scale/100
+  root.style.setProperty('--ui-zoom',theme.scale/100)
   for(const key of ['bg','fg','accent'])root.style.setProperty('--'+key,values[key])
   root.style.setProperty('--on-accent',ink(values.accent))
   root.style.setProperty('--typeface',fontStack(values.font))

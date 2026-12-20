@@ -54,6 +54,25 @@ export function matchingOrders(data,type,op,id){
     .sort((a,b)=>(side==='sell'?a.price-b.price:b.price-a.price)||b.amount-a.amount)
 }
 
+// One bounded, read-only console query per explicit check. Deduplicate
+// destinations and include the current selection even on a very deep book.
+export function routeQuery(home,rows,selected,nonce){
+  if(!roomName(home)||!/^[a-f0-9]{32}$/.test(nonce))throw 'invalid'
+  const rooms=[...new Set([rows.find(o=>o.id===selected)?.room,...rows.map(o=>o.room)].filter(roomName))].slice(0,88)
+  if(!rooms.length)throw 'invalid'
+  const tag='SPT'+nonce+':'
+  const expression=JSON.stringify(tag)+'+Game.time+":"+'+JSON.stringify(rooms.join(' '))+
+    '.split(" ").map(r=>+Game.map.hasTerminalConnection('+JSON.stringify(home)+',r)).join("")'
+  return {rooms,expression,tag}
+}
+
+export function routeResult({rooms,tag},line){
+  if(typeof line!=='string'||!line.startsWith(tag))return
+  const match=/^([0-9]+):([01]+)$/.exec(line.slice(tag.length))
+  if(!match||match[2].length!==rooms.length||!Number.isSafeInteger(+match[1]))return
+  return {tick:+match[1],routes:new Map(rooms.map((name,i)=>[name,match[2][i]==='1']))}
+}
+
 // A full slider must leave enough energy for freight. Account for the
 // outgoing payload too when sending or selling energy itself.
 export function quantityLimit({op,depot,resource,order,destination,peer}){

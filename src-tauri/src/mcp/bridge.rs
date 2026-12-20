@@ -16,7 +16,8 @@ use tokio::{
 };
 
 const OFF: &str = "Enable desktop tools in PowerToys and keep the shared shard open.";
-const LOST: &str =
+const LOST: &str = "Desktop connection lost.";
+const UNCERTAIN: &str =
     "Desktop connection lost. If an action was approved, check the game before repeating.";
 const MAX: usize = 2_000_000;
 struct Listener {
@@ -121,11 +122,14 @@ async fn forward(
 pub fn listen(dir: PathBuf, auth: Value, channel: Channel<Value>) -> Result<(), String> {
     stop();
     let id = nonce()?;
-    let server = ServerOptions::new()
-        .first_pipe_instance(true)
-        .reject_remote_clients(true)
-        .create(address(&id))
-        .map_err(|_| OFF)?;
+    let path = address(&id);
+    let create = move |first| {
+        ServerOptions::new()
+            .first_pipe_instance(first)
+            .reject_remote_clients(true)
+            .create(&path)
+    };
+    let server = create(true).map_err(|_| OFF)?;
     write(
         &dir,
         "link",
@@ -153,9 +157,12 @@ pub fn listen(dir: PathBuf, auth: Value, channel: Channel<Value>) -> Result<(), 
                 })
                 .await;
             }
-            if stream.disconnect().is_err() {
-                break;
-            }
+            // A disconnected Windows pipe can still have a buffered EOF or
+            // pending read in the async driver. Never reuse it for another RPC.
+            // Bind its successor before dropping the last handle to the name.
+            let Ok(next) = create(false) else { break };
+            let _ = stream.disconnect();
+            stream = next;
         }
     });
     *CURRENT.lock().unwrap() = Some(Listener {
@@ -184,7 +191,8 @@ pub fn call(dir: &Path, generation: &Value, params: &Value) -> Reply {
         .enable_all()
         .build()
         .map_err(|_| OFF)?;
-    rt.block_on(async {
+    let read_only = protocol::validate(params)?["annotations"]["readOnlyHint"] == true;
+    let result = rt.block_on(async {
         // Two clients can arrive while the previous frame is being acknowledged.
         // Retry only opening the pipe, never delivery of a tool call.
         let mut attempts = 0;
@@ -213,5 +221,9 @@ pub fn call(dir: &Path, generation: &Value, params: &Value) -> Reply {
             return Err(error.into());
         }
         Ok(response["result"].clone())
-    })
+    });
+    match result {
+        Err(e) if e == LOST && !read_only => Err(UNCERTAIN.into()),
+        other => other,
+    }
 }

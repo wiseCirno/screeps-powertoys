@@ -1,14 +1,19 @@
 .mailTitle,.peers form,.peerList button,.conversation header,.composeActions{display:flex;align-items:center;gap:10px}
-.mailbox .sectionRail{width:clamp(262px,22vw,328px)}
+.conversation{container-type:inline-size}
+/* Keep the header rules and scroller full-width. Align the reading column
+   with the composer even when Windows reserves space for the scrollbar. */
+.messageLog article,.conversation>.composer,.conversation>p[role=alert]{
+  width:min(var(--reading-width),100cqi - 2 * var(--page-pad));margin-inline:auto
+}
 .conversation,.peers{display:flex;flex:1;flex-direction:column;min-height:0;min-width:0}
 .mailbox small,.messageLog time,.peerList p,.chatEmpty{color:var(--muted);font-size:12px}
-.conversation header{padding:13px var(--page-pad);border-bottom:1px solid var(--line);font-size:16px}
+.conversation header{padding:13px var(--reading-inset);border-bottom:1px solid var(--line);font-size:16px}
 .peers form{gap:4px;margin:0 13px 10px;border-radius:20px;display:flex;background:var(--hover);padding:2px 4px 2px 12px}
 .peers [data-slot=input],.peers [data-slot=input]:focus-visible{flex:1;min-width:0;background:transparent;box-shadow:none;border:none;outline:none;font-size:13px;padding-inline:0}
 .peers form button{border-radius:50%}
 .peerList,.messageLog,.previewMessage{overflow:auto;overscroll-behavior-y:contain;min-height:0}
 .peerList{padding:0 9px 14px}
-.peerList button{width:100%;padding:11px 10px;border-radius:9px;text-align:left;transition:background-color .14s}
+.peerList button{width:100%;padding:8px 10px;border-radius:9px;text-align:left;transition:background-color .14s}
 .mailbox .avatar,.mailbox .avatar img{flex:none;overflow:hidden;width:34px;height:34px}
 .peerList button:hover{background:var(--hover)}
 .peerList button[aria-current]{background:color-mix(in srgb,var(--accent) 14%,var(--chrome))}
@@ -22,10 +27,10 @@
 .mailbox p[role=alert]{color:var(--error)}
 .syncInbox svg{animation:spin 1s linear infinite}
 .chatEmpty{display:grid;place-content:center;justify-items:center;gap:12px;height:100%;padding:18px;text-align:center}
-.messageLog{flex:1;padding:22px var(--page-pad);scrollbar-gutter:stable}
+.messageLog{flex:1;padding:22px 0;scrollbar-gutter:stable both-edges}
 .messageLog article{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-bottom:15px}
 .messageLog .outgoing{align-items:flex-end}
-.bubble{min-width:0;max-width:82%;padding:10px 15px;border-radius:14px 14px 14px 3px;background:var(--hover)}
+.bubble{min-width:0;max-width:min(82%,72ch);padding:10px 15px;border-radius:14px 14px 14px 3px;background:var(--hover)}
 .outgoing .bubble{border-radius:14px 14px 3px;background:color-mix(in srgb,var(--accent) 16%,var(--card))}
 .messageLog time{font:11px var(--mono);margin:0 3px}
 .messageText{user-select:text;overflow-wrap:anywhere;line-height:1.62}
@@ -39,13 +44,13 @@
 .messageText code,.messageText pre{font:13px/1.6 var(--mono);background:color-mix(in srgb,var(--bg) 65%,transparent);padding:.1em .35em;border-radius:4px}
 .messageText pre{overflow:auto;padding:8px 11px;white-space:pre-wrap}
 .messageText pre code{background:transparent;padding:0}
-.composer{background:var(--raised);margin:0 var(--page-pad) 20px;padding:11px 12px 9px;border-radius:12px}
+.composer{background:var(--raised);margin-bottom:20px;padding:11px 12px 9px;border-radius:12px}
 .composer textarea,.previewMessage{display:block;font:inherit;color:inherit;width:100%;height:clamp(66px,10vh,130px);background:none;padding:1px 3px;resize:none;outline:none}
 .composer textarea,.composer textarea:focus-visible{border:0;outline:none;box-shadow:none;caret-color:var(--accent)}
 .composer textarea::placeholder{color:var(--muted)}
 .composeActions{margin-top:8px;flex-wrap:wrap}
 .composeActions small{margin-left:auto}
 .composeActions button{border-radius:8px}
-@media(max-width:1050px){.composeActions small{font-size:10px}.composer{margin-inline:16px}.bubble{max-width:92%}}
+@media(max-width:1050px){.composeActions small{font-size:10px}.bubble{max-width:92%}}
 .previewMessage{height:auto;min-height:66px;max-height:min(23vh,210px)}
 @media(max-width:900px){.composeActions small{display:none}.composeActions{justify-content:space-between}}

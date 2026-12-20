@@ -6,10 +6,10 @@ import {Input} from './ui/input'
 import {Table,TableHeader,TableBody,TableRow,TableCell,TableHead} from './ui/table'
 import {Emblem} from './territories.jsx'
 import {world,mark} from '../world.js'
-import {roomURL,num} from '../common.js'
+import {num} from '../common.js'
 import {t} from '../i18n.js'
 
-function Breakdown({player,snapshot,shard}){
+function Breakdown({player,snapshot}){
   const canvas=useRef(null),list=useRef(null)
   useLayoutEffect(()=>{
     const ctx=world(canvas.current,snapshot)
@@ -25,10 +25,10 @@ function Breakdown({player,snapshot,shard}){
     <div className="matrix"><canvas className="worldMap" ref={canvas} aria-label={t('hot')}/></div>
     <div className="damageRooms" ref={list}>
       {player.rooms.map(({room,damage,last})=><div key={room}>
-        <a target="_blank" rel="noreferrer" href={roomURL(shard,room)} className="roomRef">{room}</a>
+        <button type="button" data-open-room={room} className="roomRef">{room}</button>
         <b>{num(damage)}</b>
-        {Number.isSafeInteger(last)&&last>0&&<a target="_blank" rel="noreferrer" href={roomURL(shard,room,last)}
-          className="playRoom" aria-label={t('replay')+' · '+room+' · T '+last}><Play size={14} fill="currentColor"/>{t('replay')}</a>}
+        {Number.isSafeInteger(last)&&last>0&&<button type="button" data-open-room={room} data-tick={last}
+          className="playRoom" aria-label={t('replay')+' · '+room+' · T '+last}><Play size={14} fill="currentColor"/>{t('replay')}</button>}
       </div>)}
     </div>
     <p className="fine">{t('playerDamageHint')}</p>
@@ -36,7 +36,7 @@ function Breakdown({player,snapshot,shard}){
 }
 
 const size=12
-export function PlayerDamage({players,snapshot,shard}){
+export function PlayerDamage({players,snapshot}){
   const [query,search]=useState(''),[page,go]=useState(0),[key,select]=useState(null)
   const list=useMemo(()=>{
     const q=query.trim().toLowerCase()
@@ -74,6 +74,6 @@ export function PlayerDamage({players,snapshot,shard}){
       </Table>
       <PageBar index={index} count={list.length} size={size} change={move}/>
     </Card>
-    <div className="atlas">{active&&<Breakdown player={active} snapshot={snapshot} shard={shard}/>}</div>
+    <div className="atlas">{active&&<Breakdown player={active} snapshot={snapshot}/>}</div>
   </div>
 }

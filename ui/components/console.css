@@ -1,0 +1,89 @@
+.devNav,.devRail,.consoleView{display:flex;flex-direction:column;min-height:0}
+.devNav{gap:2px;padding:0 11px 14px;flex:none}
+.devNav button,.devFile{justify-content:flex-start;gap:9px;padding:5px 11px;text-align:left;border-radius:8px;min-height:32px;height:auto}
+.devNav button[aria-current],.devFile[aria-current]{background:var(--hover);font-weight:600}
+.devNav button[aria-current] svg,.devFile[aria-current] svg{color:inherit}
+.devRail,.consoleView{flex:1}
+.devRail{margin:0 11px;padding:12px 0;border-top:1px solid var(--line)}
+.devFile{display:flex;align-items:center;width:100%;cursor:pointer;font:13px var(--mono)}
+.devFile svg{width:15px;height:15px;flex:none;color:var(--muted)}
+.devFile span,.scriptPane .toolLine b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.devFile i{width:7px;height:7px;margin-left:auto;border-radius:100%;background:var(--accent)}
+.devFile:hover:enabled{background:var(--hover)}
+.devFile:disabled{cursor:default}
+.devFile:disabled:not([aria-current]){opacity:.55}
+.devConnection,.devRail .treeScroll>p{display:flex;align-items:center;padding:6px 10px;gap:9px;color:var(--muted);font-size:13px}
+.devConnection b{font:13px var(--mono)}
+.devRail .picker{width:100%;margin-bottom:10px}
+.devRail .picker span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.scriptPane .toolLine b{margin-right:auto;font:600 15px var(--mono);flex:1}
+.scriptPane .toolLine small{color:var(--muted)}
+.scriptNotice{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;color:var(--link);background:var(--hover);font-size:13px;overflow-wrap:anywhere}
+.consoleView{container-type:inline-size}
+.consoleView .toolLine,.consoleFind,.consoleView kbd{display:flex;align-items:center;gap:10px}
+.consoleView .toolLine>span,.consoleEmpty{color:var(--muted);font-size:13px}
+.consoleView .toolLine>span{margin-right:auto}
+.consoleView :is(.logsPane,.memoryPane,.scriptPane):not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0;position:relative;overflow:hidden}
+.consoleView section>.toolLine{padding:14px 17px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.consoleFind{flex:0 1 320px;min-width:120px;border-radius:8px;padding-inline:10px;background:var(--hover);gap:5px;margin-right:auto}
+.consoleFind svg,.treeEntry svg{width:16px;height:16px;flex:none;color:var(--muted)}
+.consoleFind [data-slot=input]{background:none;box-shadow:none;border:0;height:34px;font:13px var(--typeface);padding:4px}
+.consoleView .toolLine button{font-size:13px}
+.consoleView kbd{font:11px var(--typeface);opacity:.75;gap:2px}
+.consoleView kbd svg{width:12px}
+.consoleEmpty{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;height:100%;text-align:center}
+.consoleEmpty svg{width:30px;height:30px;opacity:.6;stroke-width:1.5}
+.logScroll,.treeScroll{overflow:auto;min-height:0;padding:14px;flex:1}
+.logLine{display:grid;grid-template-columns:9ch 1.6ch minmax(0,1fr);gap:7px;align-items:baseline;padding:5px 8px;font:13px/1.6 var(--mono);user-select:text}
+.logLine:hover,.treeEntry:hover{background:var(--hover);border-radius:6px}
+.logLine time{font-size:12px;color:var(--muted)}
+.logLine span{font-weight:bold}
+.logLine pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.logLine.result{color:var(--mint)}
+.logLine.command{color:var(--blue)}
+.logLine.error,.consoleView [role=alert]{color:var(--error)}
+.consoleView [role=alert],.consoleView [role=status]{padding:8px 18px;font-size:13px;overflow-wrap:anywhere}
+.consoleView [role=status]{color:var(--mint)}
+.cmdBox{padding:12px 17px;border-top:1px solid var(--line)}
+.consoleView textarea{resize:none;display:block;outline:none;font:14px/1.55 var(--mono);width:100%;padding:4px 6px;background:transparent}
+.cmdBox textarea{height:clamp(68px,9vh,118px)}
+.cmdBox .toolLine{padding-left:5px}
+.toLatest{align-self:center;color:var(--link);margin:0 0 6px}
+.memoryBody{display:flex;min-height:0;flex:1}
+.treeScroll{padding:0 1px}
+.treeChildren{padding-left:16px;margin-left:13px;border-left:1px solid var(--line)}
+.treeEntry{display:flex;align-items:center;text-align:left;gap:8px;font:13px/1.5 var(--mono);padding:7px 6px;min-width:min-content;width:100%;cursor:pointer;border-radius:7px}
+.treeEntry b{white-space:nowrap;font-weight:500}
+.treeEntry i{width:16px;flex:none}
+.treeEntry i::after{content:'';margin:auto;display:block;width:5px;height:5px;border-radius:50%;background:var(--edge)}
+.treeEntry span{margin-left:auto;color:var(--muted);white-space:nowrap}
+.treeEntry.match{min-width:0;overflow-wrap:anywhere}
+.treeEntry[aria-current]{color:var(--link);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.branchEditor{display:flex;flex:1;min-width:0;min-height:0;flex-direction:column;gap:12px;padding:18px}
+.branchEditor strong{font-weight:500;color:var(--buy)}
+@container(max-width:760px){.consoleFind{flex:1 1 170px}.branchEditor{padding:12px}.consoleView .toolLine{gap:6px}}
+
+.memHead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;flex:none}
+.memHead>b{color:var(--link);font:600 14px/1.55 var(--mono);user-select:text;overflow-wrap:anywhere;overflow:auto;max-height:4.65em;min-width:0;flex:1 0 130px}
+.memoryForm,.memoryJson{flex:1;min-height:56px;overflow:auto}
+.memoryForm{padding:0 2px}
+.memField,.memGroup>button{display:flex;align-items:center;gap:10px;padding:9px 0;min-height:50px;width:100%;text-align:left;font:13px/1.5 var(--mono)}
+.memField>b,.memGroup b{font:inherit;overflow-wrap:anywhere;flex:1}
+.memRows>*+*{border-top:1px solid var(--line)}
+.memRows .memRows{padding:0 0 5px 18px;margin-left:7px;border-left:1px solid var(--line)}
+.memRows svg{width:16px;height:16px;color:var(--muted)}
+.memGroup>button[aria-expanded=true] svg:first-child{transform:rotate(90deg)}
+.memGroup>button b{color:var(--link)}
+.memGroup small,.memoryForm code{color:var(--muted);font-size:12px}
+.memField [data-slot=input],.memField textarea{border-radius:7px;border:0;background:var(--hover);height:34px;font:inherit;padding:7px 11px;box-shadow:none;color:var(--mint);width:58%;min-width:65px}
+.memField textarea{height:auto;resize:vertical;white-space:pre-wrap}
+.memField .numeric[data-slot]{max-width:175px;color:var(--buy);text-align:right}
+.memField [aria-invalid=true][data-slot],.toolLine>.badEdit{color:var(--error)!important}
+.memoryJson .cm-editor{height:100%;font-size:14px;outline:none}
+.memoryJson .cm-scroller{font-family:var(--mono);line-height:1.65;overflow:auto;user-select:text}
+.memoryJson .cm-gutters{background:var(--bg);color:var(--muted);border:0;user-select:none}
+.memoryJson .cm-content{padding-block:10px}
+.memoryJson .cm-line{padding-inline:10px}
+.memoryJson .cm-cursor{border-left-color:var(--fg)}
+.memoryJson .cm-activeLine{background:var(--hover)}
+.memoryJson .cm-editor .cm-selectionBackground,.memoryJson .cm-editor.cm-focused .cm-selectionBackground{background:color-mix(in srgb,var(--accent) 28%,transparent)}

@@ -82,7 +82,8 @@ export function demo(page,shard){
       for(let y=-9;y<=9;y++)for(let x=-9;x<=9;x++){
         const r=Math.max(Math.abs(x),Math.abs(y))
         const type=r===9?'rampart':x===0||y===0||Math.abs(x)===Math.abs(y)?'road':
-          r<3?'spawn':x+y>7?'lab':Math.abs(x*y)%2?'extension':null
+          r<3?(x===2||x===-2&&y===-1?'spawn':y===1?'terminal':x===1&&y===2?'storage':'tower'):
+          x+y>7?'lab':Math.abs(x*y)%2?'extension':null
         if(type)buildings.push([type,x+25,y+25])
       }
     }

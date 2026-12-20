@@ -1,8 +1,7 @@
-import {$,put,num,stamp,links} from './common.js'
+import {$,put,num,stamp,roomButton} from './common.js'
 import {powerLevel} from './logic.js'
 import {t} from './i18n.js'
-export function mount(shard,setMapRoom){
-const {link,room}=links(shard)
+export function mount(_shard,setMapRoom){
 const hours=3600000
 let data,scope='',kind='energy',filter='all',sort='energyHarvested',desc=true,selected=''
 const muted='#888',aqua='#4bcbb2',orange='#ff8045',blue='#609fff',violet='#b497ff'
@@ -132,13 +131,8 @@ function preview(name){
  const r=data.rooms.find(o=>o.name===name)||data.rooms[0]
  selected=r.name
  $('previewName').textContent=selected
+ $('previewName').dataset.openRoom=selected
  setMapRoom(r)
- const stats=$('roomStats')
- stats.replaceChildren()
- for(const [title,v] of [[t('controller'),r.home?'RCL '+r.level:t('mines')],...(r.goal?[[t('progress'),num(r.progress/r.goal*100,1)+'%']]:[]),[t('creeps'),num(r.creeps)],[t('mineral'),r.mineral],
-   ...(r.home?[[t('shield'),r.shield?num(r.shield/1e6,2)+' M':'—'],[t('stock'),num(r.energy)]]:[[t('sites'),num(r.sites)],[t('road'),r.buildings.filter(o=>o[0]==='road').length]])]){
-   put(stats,'dt',title);put(stats,'dd',v)
- }
  const foot=$('roomFoot')
  foot.replaceChildren()
  for(const [label,tint] of [[t('source'),'#ffe27b'],[t('road'),'#999'],[t('swamp'),'#737c3c'],[t('wall'),'#58bd74']])
@@ -170,12 +164,11 @@ function table(){
    const row=put(body,'tr')
    row.dataset.name=r.name
    row.classList.toggle('selected',r.name===selected)
-   row.onclick=e=>{if(!e.target.closest('a'))preview(r.name)}
+   row.onclick=e=>{if(!e.target.closest('button'))preview(r.name)}
    for(const [k] of fields){
      const td=put(row,'td')
      if(k==='name'){
-       const a=link(put(td,'a',r.name,'viewRoom'),r.name)
-       put(a,'span','↗','go').setAttribute('aria-hidden','true')
+       roomButton(td,r.name,undefined,r.name,'viewRoom')
      }else if(k==='level'){
        put(td,'span',r.home?'RCL '+r.level:t('mines'),'role')
        if(r.goal)td.setAttribute('aria-description',num(r.progress)+' / '+num(r.goal)+' · '+num(r.progress/r.goal*100,1)+'%')

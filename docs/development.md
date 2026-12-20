@@ -18,6 +18,18 @@ Windows builds appear in `src-tauri/target/release` and `bundle/msi`. Only the o
 
 The ignored Windows test `sample_toast` requests one local notification with a synthetic sender. Windows controls its visibility.
 
+### Checking a local MCP client
+
+The Rust suite uses synthetic snapshots and a real Windows pipe. For a read-only smoke test on an authorized profile, start the same desktop build, keep the shared shard open and wait for the first sync. Copy the EXE path and data directory from the MCP settings. The following example uses a local release build.
+
+```powershell
+$exe = (Resolve-Path 'src-tauri/target/release/screeps-powertoys.exe').Path
+$data = Join-Path $env:LOCALAPPDATA 'io.github.wisecirno.screepsatlas/mcp'
+node scripts/check-mcp.mjs --exe $exe --data $data
+```
+
+This opens one stdio session and checks finance, quotes, order books, charts and ledger twice in succession. Add `--extended` to include room, ranking, activity, terminal, production and API reference checks. This mode refreshes the local API documentation and uses additional read quota. Both modes skip private messages and all four action tools. The script prints timing, status and incomplete-data flags, omitting returned account data. A `partial` ledger can be valid while older transactions are still loading. A chart with `stale: true` uses cached daily history, with `warning` and its original `historyAt`. Without usable history the tool propagates the upstream error.
+
 ## Publishing Windows builds
 
 Run **Windows release** on `main` to test a build. It saves an Actions artifact for seven days. Manual runs default to build only.

@@ -345,9 +345,21 @@ fn receipt(data: &Value, id: &str) -> Reply {
     } else {
         "txAccepted"
     };
-    Ok(
-        json!({"status":status,"code":code,"tick":qty(&row[1])?,"filled":if done{&row[3]}else{&Value::Null}}),
-    )
+    let mut report = json!({"status":status,"code":code,"tick":qty(&row[1])?,
+        "filled":if done && code == 0 {&row[3]}else{&Value::Null}});
+    // Hints from game Memory are untrusted. They never authorize a second intent.
+    if code == -2 {
+        let rooms: Vec<_> = row[5]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .filter(|s| loc(s).is_ok())
+            .take(32)
+            .collect();
+        report["alternatives"] = json!(rooms);
+    }
+    Ok(report)
 }
 fn same_terms(old: &Value, new: &Value) -> bool {
     [

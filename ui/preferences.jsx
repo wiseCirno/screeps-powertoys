@@ -2,7 +2,8 @@ import {intervals,project} from './updates.js'
 import {MarkGithubIcon} from '@primer/octicons-react'
 import notices from '../THIRD_PARTY_NOTICES.txt?raw'
 import {useState,useEffect} from 'react'
-import {Bell,ChevronRight,CircleUserRound,Database,Info,Search,Settings2,Sun,ArrowDown,ArrowUp,LoaderCircle,Check,RotateCcw,LogOut,ArrowUpRight,Palette} from 'lucide-react'
+import {logDays,monitor} from './diagnostics.js'
+import {FileText,FolderOpen,Bell,ChevronRight,CircleUserRound,Database,Info,Search,Settings2,Sun,ArrowDown,ArrowUp,LoaderCircle,Check,RotateCcw,LogOut,ArrowUpRight,Palette} from 'lucide-react'
 import {FontPicker} from './components/font-picker.jsx'
 import {Picker,Row} from './components/controls.jsx'
 import {Button} from './components/ui/button'
@@ -106,12 +107,52 @@ function NotificationTest({options}){
   </Row>
 }
 
+function Diagnostics({lang}){
+  const [config,show]=useState(null),[busy,pending]=useState(false)
+  const [error,fail]=useState(false),[confirm,ask]=useState(false),[cleared,setCleared]=useState(false)
+  async function update(action,patch){
+    pending(true);fail(false);ask(false);setCleared(false)
+    try{
+      const result=await request('diagnostics',{action,...patch})
+      if(result){
+        show(result)
+        if(action==='clear'){monitor(false);setCleared(true)}
+        monitor(result.enabled,request)
+      }
+    }catch{fail(true)}finally{pending(false)}
+  }
+  useEffect(()=>{update('status')},[])
+  const durations=Object.fromEntries(logDays.map(n=>[n,new Intl.NumberFormat(lang,{style:'unit',unit:'day',unitDisplay:'long'}).format(n)]))
+  return <>
+    <h1>{t('diagnostics')}</h1>
+    <Row name={t('saveLogs')} hint={t('diagnosticsHint')}>
+      <Switch disabled={!config||busy} aria-label={t('saveLogs')} checked={!!config?.enabled}
+        onCheckedChange={enabled=>update('set',{enabled,days:config.days})}/>
+    </Row>
+    <Row name={t('logRetention')} hint={t('logLimit')}>
+      <Picker disabled={!config||busy} name={t('logRetention')} items={durations} value={config?.days??7}
+        onChange={n=>update('set',{enabled:config.enabled,days:Number(n)})}/>
+    </Row>
+    <Row name={t('logFiles')} hint={t('localLogs')}>
+      <Button variant="outline" size="sm" disabled={busy||!config} onClick={()=>update('open')}><FolderOpen/>{t('openLogs')}</Button>
+    </Row>
+    <Row name={t('clearLog')} hint={confirm?t('confirmClearLogs'):cleared?t('logsCleared'):null}>
+      <div className="aboutActions">
+        {confirm&&<Button variant="ghost" size="sm" onClick={()=>ask(false)}>{t('back')}</Button>}
+        <Button disabled={busy||!config} variant="outline" size="sm" onClick={()=>confirm?update('clear'):ask(true)}>{t('clearLog')}</Button>
+      </div>
+    </Row>
+    {(error||config?.error)&&<p role="alert" className="error">{t('logError')} <button disabled={busy} onClick={()=>update('status')}>{t('retry')}</button></p>}
+  </>
+}
+
 const groups=[
   {key:'account',icon:CircleUserRound,fields:['remember','getToken','signout']},
-  {key:'general',icon:Settings2,fields:['language','marketColor','workspace','shard','startup','startMinimized','tray','debugMode','preview']},
+  {key:'general',icon:Settings2,fields:['language','marketColor','workspace','shard','startup','startMinimized','tray','quickLimit','liftLimit','debugMode','preview']},
   {key:'appearance',icon:Sun,fields:['mode','palette','font','size','motion','accent','bg','fg','personalize']},
   {key:'notifications',icon:Bell,fields:['notify','sendKey','chat','showSender','showPreview','testNotification']},
   {key:'localHistory',icon:Database,fields:['cacheTime','ledgerRetention','quoteRetention','cache']},
+  {key:'diagnostics',icon:FileText,fields:['saveLogs','logRetention','logFiles','clearLog','diagnosticsHint']},
   {key:'about',icon:Info,fields:['checkUpdate','autoCheck','licenses','GitHub']}
 ]
 function PreferencesNav({active,select,account,badge}){
@@ -167,8 +208,7 @@ function Startup({options,changeOption}){
   </>
 }
 
-export function Settings({updates,initial,onBack,theme,values,change,badge,options,changeOption,trayError,account,shards,setShard,shard,lang,setLang,onLogout,remembered,setRemembered,connecting}){
-  const [active,select]=useState(initial)
+export function Settings({updates,active,select,onBack,theme,values,change,badge,options,changeOption,trayError,account,shards,setShard,shard,lang,setLang,onLogout,remembered,setRemembered,connecting}){
   const [workspace,choose]=useState(()=>account&&stored('workspace.'+account.profile.id)||'auto')
   const [sendKey,setKey]=useState(stored('sendKey')==='enter'?'enter':'ctrl')
   const [rising,setRising]=useState(stored('rising')||'green')
@@ -209,6 +249,9 @@ export function Settings({updates,initial,onBack,theme,values,change,badge,optio
               items={{auto:t('autoShard')+' · '+account.first,...Object.fromEntries(shards.map(k=>[k,k]))}}
               onChange={s=>{choose(s);setShard(s)}}/>
           </Row>}
+          <Row name={t('quickLimit')} hint={t('quickLimitHelp')}>
+            <Switch checked={options.quickLimit} aria-label={t('quickLimit')} onCheckedChange={v=>changeOption('quickLimit',v)}/>
+          </Row>
           <Startup options={options} changeOption={changeOption}/>
           <Row name={t('tray')} hint={t('trayHint')}>
             <Switch checked={options.tray} aria-label={t('tray')} onCheckedChange={v=>changeOption('tray',v)}/>
@@ -256,6 +299,7 @@ export function Settings({updates,initial,onBack,theme,values,change,badge,optio
           })}
           <p className="historyHint">{shard} · {t('historyHint')}</p>
         </>}
+        {active==='diagnostics'&&<Diagnostics lang={lang}/>}
         {active==='about'&&<>
           <About updates={updates} lang={lang}/>
           <details className="notices"><summary>Screeps PowerToys {__VERSION__} · {t('licenses')}</summary><pre>{notices}</pre></details>

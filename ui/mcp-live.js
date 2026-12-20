@@ -1,6 +1,6 @@
 import {request,toolSnapshot,toolRanks,readActivity,terminalRead,playerDirectory,roomTerrain,
-  fetchBook,forgetBook,changedTerminals,syncMcpOverview,syncMcpRankings,holdMarket} from './app.js'
-import {chart,paginate,finance} from './mcp-data.js'
+  readChartPrice,fetchBook,forgetBook,changedTerminals,syncMcpOverview,syncMcpRankings,holdMarket} from './app.js'
+import {marketChart,paginate,finance} from './mcp-data.js'
 import {readReference} from './reference.js'
 import {manualData} from './mcp-config.js'
 import {playerMatches} from './players.js'
@@ -99,13 +99,7 @@ export async function executeTool({user,shard,active,approve,verify},name,args={
         const cost=Object.entries(inputs).reduce((n,[k,v])=>n+v*(data.rows.find(r=>r.type===k)?.reference??NaN),0)
         return {snapshotUnixMs:data.at,inputs,estimatedCredits:Number.isFinite(cost)?cost:null}
       }
-      if(name==='market_chart'){
-        const {mergeDetail}=await import('./market-feed.js')
-        const recent=row.history?.length&&Date.now()-row.historyAt<3600000
-        const series=recent||['dayK','intraday'].includes(args.frame)?row:
-          mergeDetail(row,'price',await read('price',row.type),Date.now(),-1)
-        return chart(series,args)
-      }
+      if(name==='market_chart')return marketChart(row,args,()=>readChartPrice(user,shard,row.type,active))
       const summary=(row?[row]:data.rows).map(({buy,sell,history,samples,...r})=>r)
       return {snapshotUnixMs:data.at,...paginate(summary,args)}
     }

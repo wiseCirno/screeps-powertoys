@@ -11,9 +11,6 @@
 .holdings span{display:flex;gap:7px;align-items:center;color:var(--muted);font-size:12px}
 .holdings span svg{flex:none;color:var(--link)}
 .holdings strong{font:600 17px/1.35 var(--mono);color:var(--fg);overflow-wrap:anywhere;user-select:text}
-.holdings small{font:11px/1.4 var(--mono);color:var(--muted);letter-spacing:0;white-space:nowrap}
-.holdings .rankCaption{display:flex;flex-wrap:wrap;gap:3px 7px}
-.holdings .rankCaption span{gap:6px}
 .holdings.funds{display:block}
 .holdings.funds div{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:13px 18px}
 .holdings.funds strong,.holdings div:first-child strong{color:var(--link)}
@@ -49,9 +46,9 @@ footer{justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--muted);f
 .toolbar,.period,.tileTitle,.tileTail,#legend,#legend span,.cycle,.choice,#roomFoot,.pageBar,.contributor,.scale{display:flex;align-items:center}
 .toolbar{gap:10px}.toolbar .roomsPicker{font-size:13px;padding:6px 20px 6px 12px}
 .period{border:none;background:var(--raised);border-radius:7px;padding:6px 12px;gap:8px;color:var(--text);font-size:13px;height:35px}
-#refresh{padding:7px 8px;display:grid;place-items:center}
+.boardRefresh{padding:7px 8px;display:grid;place-items:center}
 .toolbar svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#message,.loading{background:var(--raised);color:var(--muted);border:none;padding:12px 16px;margin-bottom:17px;border-radius:8px;font-size:13px}
+.boardMessage,.loading{background:var(--raised);color:var(--muted);border:none;padding:12px 16px;margin-bottom:17px;border-radius:8px;font-size:13px}
 .loading{min-height:250px;display:grid;place-content:center}
 .tiles,.splitPanels,.readings,.battleLayout{display:grid;gap:16px}
 .tiles,.readings{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -70,7 +67,7 @@ footer{justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--muted);f
 :is(.choice,.switch,.timeframes) button[data-state=active]{background:transparent;color:var(--fg);box-shadow:none}
 :is(.choice,.switch,.timeframes) button:hover:enabled:not([data-state=active]){background:var(--line);color:var(--fg)}
 .segmented{position:relative;isolation:isolate}
-.segmented button{position:relative;z-index:1}
+.segmented button{position:relative;z-index:1;line-height:1.4}
 .segmented::before{content:'';pointer-events:none;position:absolute;top:0;left:0;border-radius:6px;
   background:var(--hover);width:var(--w,0px);height:var(--h,0px);transform:translate(var(--x,0px),var(--y,0px));
   transition:transform .21s cubic-bezier(.2,.8,.25,1),width .21s ease,height .21s ease}
@@ -79,7 +76,7 @@ footer{justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--muted);f
 #legend span,#roomFoot span{font-size:12px;color:var(--text)}
 #legend span:before,#roomFoot span:before{content:'';display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--curve);margin-right:6px}
 #legend b{font:13px var(--mono);color:var(--text);margin-left:8px}
-#plot{width:100%;position:relative;min-height:216px;flex:1;cursor:crosshair;margin-top:8px}
+#plot{width:100%;position:relative;min-height:216px;flex:1;margin-top:8px}
 #plot svg{position:absolute;inset:0;font:11px var(--mono);overflow:visible}
 #tooltip{position:absolute;z-index:2;pointer-events:none;background:var(--raised);border:none;border-radius:7px;padding:11px 14px;font-size:12px;top:8px;box-shadow:0 12px 38px #0008}
 #tooltip div{margin-top:5px;display:flex;justify-content:space-between;gap:18px}
@@ -88,11 +85,7 @@ footer{justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--muted);f
 .cycle button{height:28px;padding:2px 6px;color:var(--text)}
 .cycle #previewName{font:600 14px var(--mono);letter-spacing:.15px;min-width:55px;text-align:center}
 #mapwrap{display:flex;align-items:center;gap:clamp(18px,2vw,30px);flex:1;margin-top:15px}
-#roomMapLink{width:min(64%,245px);height:auto;aspect-ratio:1;display:block;position:relative;padding:0;overflow:hidden;border-radius:6px}
-#roomMapLink span{position:absolute;bottom:6px;right:6px;color:#fffe;display:grid;place-items:center;border-radius:6px;padding:5px;background:#111b;transition:background-color .15s}
-#roomMapLink:focus-visible span{background:#000e}
-#roomMapLink svg{width:15px;height:15px}
-#roomMapLink canvas{display:block;width:100%;height:auto;filter:blur(.2px)}
+.roomPreview{width:min(64%,245px);height:auto;aspect-ratio:1;display:block;position:relative;padding:0;overflow:hidden;border-radius:6px}
 #roomStats{margin:0;flex:1;min-width:80px}
 dt{font-size:12px;color:var(--muted)}
 dd{margin:2px 0 10px;font:15px/1.25 var(--mono);color:var(--text)}dd:last-child{margin-bottom:0}
@@ -117,7 +110,6 @@ th button:hover:enabled,td button:hover:enabled{background:none;color:var(--text
 th[aria-sort]{color:var(--text)}
 tr.selected{background:var(--hover)}
 tbody tr{cursor:pointer}
-.go{color:var(--muted);padding-left:7px;font:14px var(--sans)}
 .viewRoom{display:inline-flex;align-items:center;min-height:30px}
 .viewRoom,.roomRef{font-weight:bold;color:var(--text)}
 .roomRef:hover,.viewRoom:hover{text-decoration:underline;text-underline-offset:3px}
@@ -132,14 +124,17 @@ tbody tr{cursor:pointer}
 .board th:first-child{width:70px}
 .board td{height:53px}.board td.position,.board td:last-child{font-size:12px;color:var(--muted)}
 .board td:nth-child(4){width:24%}
-.board .roomRef:after{content:'↗';font:12px var(--sans);margin-left:7px;color:var(--muted)}
+button[data-open-room]{cursor:pointer}
+.roomPreview>button[data-open-room]{position:absolute;inset:0;width:100%;height:100%;z-index:1;cursor:default;background:transparent}
+.roomPreview>button[data-open-room]:focus-visible{outline:2px solid var(--link);outline-offset:-3px}
+#previewName:hover,.roomTags button:hover{text-decoration:underline;text-underline-offset:3px}
 .replay{display:inline-flex;align-items:center;gap:6px;min-height:32px;color:var(--muted);white-space:nowrap}
 .replay:before{content:'';border:4px solid transparent;border-left:6px solid var(--accent);border-right:0}
 .replay:hover,.replay:focus-visible{color:var(--text);text-decoration:underline;text-underline-offset:3px}
 #focus .replay{margin-bottom:6px}
-.replay,#status,#scope,#matches,.pageBar,#focus .title{font:13px/1.5 var(--sans);font-variant-numeric:tabular-nums}
-#status{color:var(--muted)}
-#roomWarning{margin:0 0 14px;font-size:13px;color:var(--buy)}
+.replay,.boardStatus,#scope,#matches,.pageBar,#focus .title{font:13px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+.boardStatus{color:var(--muted)}
+.boardWarning{margin:0 0 14px;font-size:13px;color:var(--buy)}
 .board td.position{font-size:14px}.board tr:nth-child(-n+3) .position{color:var(--accent)}
 .board b{font:600 14px var(--mono)}
 .player span{color:var(--muted);background:var(--hover);border-radius:4px;padding:1px 4px;margin-left:6px;font-size:11px}
@@ -153,7 +148,7 @@ tbody tr{cursor:pointer}
 .atlas{position:sticky;top:12px}
 .atlas :where([data-slot=card]){padding:17px 19px;margin-bottom:14px}
 .matrix{margin:14px 0 10px}
-#heat{display:block;width:100%;image-rendering:pixelated;cursor:crosshair}
+#heat{display:block;width:100%;image-rendering:pixelated;cursor:default}
 .scale{gap:3px;color:var(--muted);font-size:11px}
 .scale i{height:9px;width:13px;background:#653327}.scale i:nth-of-type(2){background:#89402e}.scale i:nth-of-type(3){background:#bd5130}.scale i:nth-of-type(4){background:#ec7138}.scale i:nth-of-type(5){background:#ffb45d}
 #scanned{margin-left:auto}
@@ -215,7 +210,7 @@ tbody tr{cursor:pointer}
  .choice button{padding:3px 9px}
  .atlas{display:block}.board th,.board td{padding-inline:11px}
  #roomStats{display:block;flex:1}
- #roomMapLink{width:65%}dd{margin:1px 0 7px;text-align:left;font-size:14px}
+ .roomPreview{width:65%}dd{margin:1px 0 7px;text-align:left;font-size:14px}
  #legend{gap:10px}#legend b{margin-left:5px;font-size:12px}
  #roomFoot{gap:10px}
  .pageBar{padding:12px;gap:8px}
@@ -228,10 +223,10 @@ tbody tr{cursor:pointer}
  .tile strong{font-size:19px}
 }
 
-#message:empty{display:none}
-#message{display:flex;align-items:center;gap:10px}
+.boardMessage:empty{display:none}
+.boardMessage{display:flex;align-items:center;gap:10px}
 #plot text{fill:var(--muted)}#plot svg{font-size:10px}
-#roomFoot{gap:10px}#roomStats{min-width:94px}#roomMapLink{min-width:0;flex-shrink:1}
+#roomFoot{gap:10px}#roomStats{min-width:94px}.roomPreview{min-width:0;flex-shrink:1}
 #roomFoot span{font-size:11px}#roomStats dd{font-size:14px}
 #legend{gap:12px}
 .board .title{gap:9px}.board .title .choice{margin-left:auto}.board .title input{min-width:112px;flex:1;max-width:208px}
@@ -239,8 +234,8 @@ tbody tr{cursor:pointer}
 .board .replay:hover{color:var(--accent)}
 #legend b{white-space:nowrap}
 #roomStats dd{overflow-wrap:anywhere}
-#message.error{color:var(--error)}
-#refresh.spinning svg{animation:spin 1s linear infinite}
+.boardMessage.error{color:var(--error)}
+.boardRefresh.spinning svg{animation:spin 1s linear infinite}
 .toolbar{flex-wrap:wrap}
 .title{flex-wrap:wrap}
 @container (max-width:1100px){.choice button{padding-inline:8px}.board td,.board th{font-size:12px;padding-inline:8px}.tileTitle{font-size:12px}}
@@ -270,17 +265,17 @@ tbody tr{cursor:pointer}
 .damageRooms>div{display:flex;align-items:center;gap:10px;min-height:30px;font:13px var(--mono)}
 .damageRooms .playRoom{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:600 12px var(--sans);color:var(--link);padding:0 11px;min-height:32px;border-radius:8px;background:var(--line);white-space:nowrap}
 .damageRooms>div+div{margin-top:5px}
-.damageRooms a:hover{background:var(--hover)}
+.damageRooms button:hover{background:var(--hover)}
 .playerDamage th{white-space:normal;line-height:1.25;min-width:8ch}
 .playerDamage .position,.playerDamage th:first-child{min-width:0}
 .playerDamage .ownerList td:nth-child(3){width:auto;min-width:12ch}
-.worldMap{display:block;width:100%;cursor:crosshair}
+.worldMap{display:block;width:100%;cursor:default}
 .mapKey{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:12px}
 .mapKey span:before{content:'';display:inline-block;width:9px;height:9px;border-radius:2px;background:#42cbb0;margin-right:6px}
 .mapKey span+span:before{background:#f5ae64}
 .selectedOwner{margin:14px 0 8px;padding-top:12px;border-top:1px solid var(--line);font-weight:600}
 .roomTags{display:flex;gap:6px;flex-wrap:wrap;max-height:174px;overflow-y:auto}
-.roomTags a{background:var(--hover);font:12px var(--mono);border-radius:6px;padding:5px 7px;display:flex;gap:6px;align-items:center}
+.roomTags button{background:var(--hover);font:12px var(--mono);border-radius:6px;padding:5px 7px;display:flex;gap:6px;align-items:center}
 .roomTags small{font-size:11px}
 @container (max-width:690px){
  .battleLayout .record tr>:first-child{padding-left:16px}
@@ -301,7 +296,7 @@ tbody tr{cursor:pointer}
 .date button{border:0;background:none;padding:5px 9px;height:33px;color:var(--fg)}
 .date button:hover:enabled{background:var(--hover)}
 .controls [data-slot=tabs-list]{height:35px}
-button:disabled{opacity:.35}#today,#refresh{font-size:13px;padding:7px 13px}
+button:disabled{opacity:.35}#today,.boardRefresh{font-size:13px;padding:7px 13px}
 .context{justify-content:space-between;margin-bottom:12px;flex-wrap:wrap}
 #warning{font-size:13px;color:var(--buy);background:var(--hover);padding:9px 14px;border-radius:8px;margin:2px 0 14px}
 #metrics,.panels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
@@ -430,25 +425,7 @@ td button{color:var(--blue)}
 :root[data-motion=off] .surface:has([data-refreshing=true])::before{animation:none}
 @media(prefers-reduced-motion:reduce){.surface:has([data-refreshing=true])::before{animation:none}}
 
-/* Radix portals live outside the dashboard scope. Leave the native title bar accessible. */
-[data-slot=dialog-content].roomDialog{
-  top:calc(50% + 15px);width:min(calc(100vw - 44px),calc(100vh - 148px),1152px);
-  max-width:none;gap:10px;padding:12px 16px;border:0;border-radius:14px;
-  background:var(--card);box-shadow:0 18px 80px #0005;grid-template-columns:minmax(0,1fr)
-}
-.roomDialog:focus-visible{outline:none}
-.mapHeader,.mapHeader a,.tileInfo{display:flex;align-items:center;gap:5px}
-.mapHeader a{font:600 16px var(--mono)}
-.mapHeader a:hover{color:var(--link)}
-.mapHeader span,.tileInfo{font-size:13px;color:var(--muted)}
-.mapHeader span{margin:0 auto 0 7px}
-.mapHeader svg{width:17px;height:17px}
-.mapHeader button{width:30px;height:30px}
-.mapSurface{position:relative;cursor:crosshair;overflow:hidden;border-radius:6px;background:#333}
-.mapSurface canvas{display:block;width:100%;height:auto;filter:blur(.24px)}
-.mapSurface span{position:absolute;width:2%;height:2%;pointer-events:none;background:#ffffff18;box-shadow:inset 0 0 0 1px #fffc}
-.tileInfo{min-height:20px;gap:10px;line-height:20px}
-.tileInfo b{font:600 13px var(--mono);color:var(--fg)}
+.mapSurface{position:relative;overflow:hidden;border-radius:6px;background:#333}
 
 @scope (.quoteBoard){
  .rise{color:var(--up)}
@@ -517,7 +494,7 @@ td button{color:var(--blue)}
  .timeframes .segmented{flex-wrap:wrap;max-width:100%;height:auto;align-self:start}
  .quoteLegend button{width:22px;height:22px}
  .quoteLegend{justify-content:start;gap:10px;font:11px var(--typeface)}
- .plotBody :is(.mainStudy,.lowerStudy){width:100%;display:block;cursor:crosshair;overflow:visible}
+ .plotBody :is(.mainStudy,.lowerStudy){width:100%;display:block;overflow:visible}
  .pricePlot{position:relative}
  .priceTip{position:absolute;pointer-events:none;white-space:nowrap;padding:5px 9px;border-radius:6px;font:600 12px/1.3 var(--mono);color:var(--card);background:var(--fg);box-shadow:0 2px 8px #0002}
  .mainStudy{height:185px}

@@ -3,7 +3,7 @@ import test from 'node:test'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {playerMatches} from '../ui/players.js'
-import {applyFill,quantityLimit,discover,matchingOrders,draft,resources,samplePreview} from '../ui/trading.js'
+import {routeQuery,routeResult,applyFill,quantityLimit,discover,matchingOrders,draft,resources,samplePreview} from '../ui/trading.js'
 import {freight,recipes} from '../ui/logic.js'
 
 const transfer={op:'transfer',resource:'energy',quantity:'175',home:'E1S1',destination:'W1S2'}
@@ -44,6 +44,27 @@ test('buying lists competing asks, selling lists competing bids, excluding own o
   assert.deepEqual(matchingOrders(data,'Z','buyNow','me').map(o=>o.price),[90,200])
   assert.deepEqual(matchingOrders(data,'Z','sellNow','me').map(o=>o.price),[80])
   assert.deepEqual(matchingOrders(data,'U','sellNow','me'),[])
+})
+
+test('route scan is a single read-only check keyed to a nonce, with unknown rooms left unclassified',()=>{
+  const rows=Array.from({length:120},(_,i)=>({id:String(i),room:'E'+i+'S999'}))
+  const nonce='a'.repeat(32)
+  const q=routeQuery('W52S41',[{room:'bogus'},...rows,...rows],'102',nonce)
+  assert.ok(JSON.stringify(q.expression).length<=1024)
+  const checked=[]
+  const Game={time:78867754,map:{hasTerminalConnection:(a,b)=>{
+    assert.equal(a,'W52S41');checked.push(b);return b==='E102S999'
+  }}}
+  const line=runInNewContext(q.expression,{Game})
+  assert.deepEqual(checked,q.rooms)
+  assert.equal(new Set(checked).size,88)
+  const result=routeResult(q,line)
+  assert.equal(result.tick,Game.time)
+  assert.equal(result.routes.get('E102S999'),true)
+  assert.equal(result.routes.get('E0S999'),false)
+  assert.equal(result.routes.get('E119S999'),undefined)
+  for(const text of [line.slice(0,-1),line+'0',line.replace(nonce,'other'),'unrelated'])assert.equal(routeResult(q,text),undefined)
+  assert.throws(()=>routeQuery('bad',rows,null,nonce))
 })
 
 // Execute the very templates embedded by Rust, in an isolated mock game.
@@ -102,6 +123,25 @@ test('direct deal checks current price, availability, own orders, side, free spa
     g.market[buy?'incomingTransactions':'outgoingTransactions']=[{from:buy?'E2S2':'E1S1',to:buy?'E1S1':'E2S2',resourceType:'X',amount:70,time:100,order:{id:'j',price:80}}]
     g.run('check',['i','shard2','E1S1','X',100,'E2S2','j',buy?'buy':'sell',80,''])
     assert.equal(g.Memory._sptV1[3],70)
+  }
+})
+test('an unreachable route never trades, never retries, and reports other connected terminals',()=>{
+  for(const [kind,side] of [['deal','buy'],['deal','sell'],['send',null]]){
+    const g=game()
+    g.counter.type=side
+    g.Game.rooms.W1N1={terminal:{my:true}}
+    g.Game.rooms.W2S3={terminal:{my:false}}
+    g.Game.map={hasTerminalConnection:(from,to)=>from!=='E1S1'&&to==='E2S2'}
+    const args=side?[...base,'E2S2',4,'j',side,80]:send
+    g.run(kind,args)
+    assert.equal(g.Memory._sptV1[2],-2)
+    assert.deepEqual([...g.Memory._sptV1[5]],['W1N1'])
+    g.Game.map.hasTerminalConnection=()=>true
+    g.run(kind,args)
+    assert.equal(g.calls.length,0)
+    g.run(kind,['new-confirmation',...args.slice(1)])
+    assert.equal(g.calls.length,1)
+    assert.equal(g.calls[0][0],kind)
   }
 })
 test('listings charge fees independently of inventory, and receipt checks never place an order',()=>{

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {battleRows,rank,coordinates,series,combine,roomSnapshot,statement,topResources,sortTrades,expand} from '../ui/logic.js'
 import {market,battles,overview} from '../ui/data.js'
-import {roomURL} from '../ui/common.js'
+import {initialHistory,travel} from '../ui/navigation.js'
 import {messages,languages} from '../ui/i18n.js'
 import {demo} from '../ui/sample.js'
 import {readFileSync} from 'node:fs'
@@ -17,9 +17,17 @@ test('every language covers all static and dynamic UI labels',()=>{
     for(const m of source.matchAll(/~([a-zA-Z]+)~|\bt\('([A-Za-z]+)'\)/g))assert.ok(messages[m[1]||m[2]],m[0])
   }
 })
-test('room and replay links retain shard and precise tick',()=>{
-  assert.equal(roomURL('shard1','E9N3',12345),'https://screeps.com/a/#!/history/shard1/E9N3?t=12345')
-  assert.equal(roomURL('shard3','E9N3'),'https://screeps.com/a/#!/room/shard3/E9N3')
+test('overview, battle replay and live room are distinct internal history entries',()=>{
+  const view=h=>h.entries[h.index]
+  const live=travel(initialHistory,{room:'E9N3'})
+  assert.deepEqual(view(live),{page:'overview',tool:'roomsWorld',room:'E9N3',settings:null})
+  const ranking=travel(live,'conflicts')
+  const replay=travel(ranking,{room:'E9N3',tick:12345})
+  assert.equal(view(replay).tick,12345)
+  assert.equal(view(travel(replay,-1)).tool,'conflicts')
+  assert.deepEqual(view(travel(replay,{room:'E9N3'})),view(live))
+  assert.equal(travel(replay,{room:'E9N3',tick:-1}),replay)
+  assert.equal(travel(replay,{room:'unknown'}),replay)
 })
 test('map grid covers all sectors and sums repeated contributors without NPCs',()=>{
   assert.equal(new Set(coordinates(122,122)).size,14884)

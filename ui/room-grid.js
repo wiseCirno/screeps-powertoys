@@ -5,11 +5,6 @@ export function terrainFor(rows,room){
   const row=rows.find(r=>r?.room===room)??(rows.length===1&&!rows[0]?.room?rows[0]:null)
   if(typeof row?.terrain==='string'&&/^[0-3]{2500}$/.test(row.terrain))return row.terrain
 }
-export function ground(terrain,x,y){
-  if(!terrain||!inside(x)||!inside(y))return 'unknownGround'
-  const flags=Number(terrain[50*y+x])
-  return flags&1?'rock':flags&2?'swamp':'plain'
-}
 export function tileAt(bounds,clientX,clientY){
   const x=Math.floor(50*(clientX-bounds.left)/bounds.width)
   const y=Math.floor(50*(clientY-bounds.top)/bounds.height)
@@ -36,17 +31,4 @@ export function mapObjects(objects){
     }
   }
   return {buildings,construction:sites}
-}
-
-export function roadsFor(buildings){
-  const tiles=new Set(buildings.filter(([k])=>k==='road').map(([,x,y])=>y*50+x))
-  const lines=[]
-  for(const cell of tiles){
-    const x=cell%50,y=Math.floor(cell/50)
-    for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]){
-      const a=x+dx,b=y+dy
-      if(inside(a)&&inside(b)&&tiles.has(b*50+a))lines.push([x,y,a,b])
-    }
-  }
-  return {tiles,lines}
 }

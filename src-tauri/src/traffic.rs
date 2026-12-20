@@ -45,6 +45,21 @@ impl Gate {
         Ok(slot)
     }
 
+    pub(super) async fn remaining(&self) -> u64 {
+        self.blocked
+            .lock()
+            .await
+            .values()
+            .map(|t| t.saturating_duration_since(Instant::now()).as_secs())
+            .max()
+            .unwrap_or(0)
+    }
+
+    // Only resume dispatch after the official page reports success. Keep normal spacing.
+    pub(super) async fn resume(&self) {
+        self.blocked.lock().await.clear();
+    }
+
     pub(super) async fn block(&self, endpoint: &str, seconds: u64) {
         let deadline = Instant::now() + Duration::from_secs(seconds.clamp(1, 86400));
         self.blocked
@@ -70,7 +85,9 @@ pub(super) fn cooldown(retry: Option<u64>, reset: Option<u64>, now: u64) -> u64 
 // Only idempotent dashboard requests may retry, once, after a transport failure
 // or a transient gateway status. Never replay console, chat or trade traffic.
 pub(super) fn may_retry(endpoint: &str, post: bool, urgent: bool, error: &str) -> bool {
-    !urgent && (!post || endpoint == "game/map-stats") && matches!(error, "network" | "transient")
+    !urgent
+        && (!post || matches!(endpoint, "game/map-stats" | "game/rooms"))
+        && matches!(error, "network" | "transient")
 }
 
 #[cfg(test)]
@@ -87,8 +104,9 @@ mod tests {
     #[test]
     fn cannot_replay_writes_or_bypass_limits() {
         assert!(may_retry("game/map-stats", true, false, "transient"));
+        assert!(may_retry("game/rooms", true, false, "network"));
         assert!(may_retry("game/room-objects", false, false, "network"));
-        for endpoint in ["user/console", "user/messages/send"] {
+        for endpoint in ["user/console", "user/messages/send", "user/code"] {
             assert!(!may_retry(endpoint, true, false, "network"));
         }
         assert!(!may_retry("game/time", false, true, "network"));

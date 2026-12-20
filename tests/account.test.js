@@ -3,14 +3,14 @@ import assert from 'node:assert/strict'
 import {standings} from '../ui/account.js'
 import {languages,messages} from '../ui/i18n.js'
 
-test('official monthly ranks use the newest season and start from 1',async()=>{
+test('official monthly ranks use the requested UTC month and start from 1',async()=>{
   const rows=[]
   const call=async(kind,arg)=>{
     if(kind==='seasons')return {seasons:[{_id:'2025-12'},{_id:'2026-02'},{_id:'all'}]}
     rows.push(arg)
     return {rank:arg.mode==='world'?0:7}
   }
-  const result=await standings(call,'Example')
+  const result=await standings(call,'Example','2026-02')
   assert.equal(result.world,1)
   assert.equal(result.power,8)
   assert.deepEqual(rows,['world','power'].map(mode=>({mode,season:'2026-02',username:'Example'})))

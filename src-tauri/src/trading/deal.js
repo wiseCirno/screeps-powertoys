@@ -6,5 +6,11 @@
      !o||o.type!==q||o.price!==p||o.resourceType!==r||o.roomName!==b||o.amount<n||l.orders[j]||
      l.calcTransactionCost(n,a,b)!==f||!(t.store.energy>=f+(x&&r==='energy'?n:0))||
      (x?!(t.store[r]>=n):l.credits<p*n||t.store.getFreeCapacity()<n))return;
+  const path=z=>g.map.hasTerminalConnection(z,b);
+  if(g.map?.hasTerminalConnection&&!path(a)){
+    v[2]=-2;
+    v[5]=Object.keys(g.rooms).filter(z=>g.rooms[z].terminal?.my&&path(z)).slice(0,32);
+    return
+  }
   v[2]=l.deal(j,n,a)
 })

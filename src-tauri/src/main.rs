@@ -1,14 +1,18 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod desktop;
-mod resize;
-mod startup;
-mod mcp;
+mod diagnostics;
 mod docs;
 mod fonts;
-mod updates;
+mod live;
+mod mcp;
+mod replay;
+mod resize;
+mod scripts;
+mod startup;
 mod trading;
 mod traffic;
+mod updates;
 mod vault;
 use reqwest::{redirect::Policy, Client};
 use serde_json::{json, Value};
@@ -44,6 +48,8 @@ struct Gateway {
     session: Mutex<Session>,
     trades: trading::Desk,
     gate: traffic::Gate,
+    stream: live::Subscription,
+    logs: diagnostics::Logs,
     verify: Mutex<()>,
     polling: Mutex<()>,
 }
@@ -63,6 +69,8 @@ impl Gateway {
             session: Mutex::new(Session::default()),
             trades: trading::Desk::default(),
             gate: traffic::Gate::new(),
+            stream: live::Subscription::default(),
+            logs: diagnostics::Logs::default(),
             verify: Mutex::new(()),
             polling: Mutex::new(()),
         }
@@ -91,11 +99,17 @@ impl Gateway {
             if traffic::may_retry(endpoint, payload.is_some(), urgent, error) {
                 let mut byte = [0u8];
                 let _ = getrandom::fill(&mut byte);
-                tokio::time::sleep(Duration::from_millis(900 + 3*u64::from(byte[0]))).await;
+                tokio::time::sleep(Duration::from_millis(900 + 3 * u64::from(byte[0]))).await;
                 result = attempt().await;
             }
         }
-        result.map_err(|error| if error == "transient" { "unavailable".into() } else { error })
+        result.map_err(|error| {
+            if error == "transient" {
+                "unavailable".into()
+            } else {
+                error
+            }
+        })
     }
 
     async fn attempt(
@@ -117,13 +131,20 @@ impl Gateway {
             Some(body) => self.client.post(url).json(body),
             None => self.client.get(url),
         };
-        let res = req
-            .header("X-Token", token)
-            .send()
-            .await
-            .map_err(|_| "network")?;
+        let started = Instant::now();
+        let res = req.header("X-Token", token).send().await.map_err(|_| {
+            self.logs
+                .http(endpoint, 0, started.elapsed().as_millis(), None);
+            "network"
+        })?;
         let number = |name: &str| res.headers().get(name)?.to_str().ok()?.parse::<u64>().ok();
         let balance = number("x-ratelimit-remaining");
+        self.logs.http(
+            endpoint,
+            res.status().as_u16(),
+            started.elapsed().as_millis(),
+            balance,
+        );
         let reset = number("x-ratelimit-reset");
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -235,14 +256,14 @@ fn message_body(peer: &str, text: &str) -> Reply {
 }
 
 fn shard_name(shard: &str) -> bool {
-    shard.strip_prefix("shard")
+    shard
+        .strip_prefix("shard")
         .is_some_and(|s| (1..=3).contains(&s.len()) && s.bytes().all(|c| c.is_ascii_digit()))
 }
 
 // Never accept an arbitrary endpoint, HTTP method, or request body from the view.
 fn route(kind: &str, shard: &str, arg: &Value) -> Result<(String, Option<Value>), String> {
-    if !shard_name(shard)
-    {
+    if !shard_name(shard) {
         return Err("invalid".into());
     }
     let text = arg.as_str().unwrap_or_default();
@@ -268,8 +289,8 @@ fn route(kind: &str, shard: &str, arg: &Value) -> Result<(String, Option<Value>)
         }
         "terrain" if room(text) => format!("game/room-terrain?shard={shard}&room={text}&encoded=1"),
         "recent" => format!("experimental/pvp?interval=45000&shard={shard}"),
-        "map" | "activity" => {
-            let (names, metric) = if kind == "map" {
+        "map" | "activity" | "mapTerrain" | "mapMinerals" | "mapNodes" => {
+            let (names, metric) = if kind != "activity" {
                 (arg, "pvpDamage")
             } else {
                 let metric = arg["metric"].as_str().ok_or("invalid")?;
@@ -294,10 +315,21 @@ fn route(kind: &str, shard: &str, arg: &Value) -> Result<(String, Option<Value>)
             {
                 return Err("invalid".into());
             }
+            if kind == "mapTerrain" {
+                return Ok((
+                    format!("game/rooms?encoded=true&shard={shard}"),
+                    Some(json!({"rooms": rooms})),
+                ));
+            }
+            let stat = match kind {
+                "mapMinerals" => "minerals0".into(),
+                "mapNodes" => "terminal0".into(),
+                _ => format!("{metric}180"),
+            };
             return Ok((
                 "game/map-stats".into(),
                 Some(json!({
-                    "rooms": rooms, "shard": shard, "statName": format!("{metric}180")
+                    "rooms": rooms, "shard": shard, "statName": stat
                 })),
             ));
         }
@@ -331,6 +363,7 @@ async fn sign_in(api: &Gateway, token: Secret, remember: bool, restoring: bool) 
     } else if !restoring {
         vault::erase(&api.credential)?;
     }
+    api.stream.reset();
     *session = Session {
         id: session.id + 1,
         token,
@@ -365,6 +398,7 @@ async fn resume(api: &Gateway) -> Reply {
                 let profile = json!({"id":id,"name":name});
                 #[cfg(not(test))]
                 mcp::check_owner(&profile["id"], true)?;
+                api.stream.reset();
                 *session = Session {
                     id: session.id + 1,
                     token,
@@ -415,6 +449,7 @@ async fn disconnect(api: &Gateway) -> Result<(), String> {
     #[cfg(not(test))]
     mcp::revoke()?;
     vault::erase(&api.credential)?;
+    api.stream.reset();
     *session = Session {
         id: session.id + 1,
         ..Default::default()
@@ -465,16 +500,21 @@ fn room_view(mut result: Value) -> Reply {
     let rows = result["objects"].as_array_mut().ok_or("incomplete")?;
     for row in rows.iter_mut() {
         let object = row.as_object_mut().ok_or("incomplete")?;
-        let inventory = matches!(object.get("type").and_then(Value::as_str),
-            Some("storage" | "terminal" | "lab" | "powerSpawn"));
+        let inventory = matches!(
+            object.get("type").and_then(Value::as_str),
+            Some("storage" | "terminal" | "lab" | "powerSpawn")
+        );
         object.retain(|key, _| match key.as_str() {
-            "type" | "user" | "x" | "y" | "level" | "reservation" | "progress" |
-            "structureType" | "mineralType" | "hits" | "energy" | "energyCapacity" => true,
+            "type" | "user" | "x" | "y" | "level" | "reservation" | "progress"
+            | "structureType" | "mineralType" | "hits" | "energy" | "energyCapacity" => true,
             "store" | "storeCapacity" | "off" | "cooldownTime" => inventory,
             _ => false,
         });
     }
-    result.as_object_mut().unwrap().retain(|key, _| key == "objects");
+    result
+        .as_object_mut()
+        .unwrap()
+        .retain(|key, _| key == "objects");
     Ok(result)
 }
 
@@ -486,6 +526,9 @@ async fn read(
     arg: Value,
     api: State<'_, Gateway>,
 ) -> Reply {
+    if kind == "replay" {
+        return replay::read(&api, session, &shard, &arg).await;
+    }
     let (path, body) = route(&kind, &shard, &arg)?;
     if kind == "inbox" {
         return inbox(&api, session, arg == true).await;
@@ -551,7 +594,9 @@ async fn session_request(
         if !current.verified {
             let token = current.token.clone();
             drop(current);
-            let fresh = api.request_scoped(&token, "auth/me", None, Some(session), false).await?;
+            let fresh = api
+                .request_scoped(&token, "auth/me", None, Some(session), false)
+                .await?;
             current = api.session.lock().await;
             if current.id != session || fresh["id"] != current.profile["id"] {
                 return Err("denied".into());
@@ -637,7 +682,13 @@ fn main() {
         .manage(resize::Gesture::default())
         .on_window_event(desktop::close)
         .manage(Gateway::new())
+        .setup(|app| {
+            diagnostics::start(app.handle());
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
+            diagnostics::diagnostics,
+            diagnostics::diagnostics_sample,
             startup::startup,
             startup::show_minimized,
             mcp::mcp_control,
@@ -649,6 +700,18 @@ fn main() {
             logout,
             read,
             send_message,
+            live::live_open,
+            live::live_close,
+            live::live_rooms,
+            live::console_run,
+            live::memory_read,
+            live::memory_edit,
+            scripts::script_branches,
+            scripts::script_read,
+            scripts::script_save,
+            live::rate_window,
+            live::rate_success,
+            live::rate_remaining,
             trading::trade_preview,
             trading::trade_submit,
             updates::check_update,
@@ -674,10 +737,10 @@ mod tests {
         ]})).unwrap();
         assert!(data.get("users").is_none());
         let rows = &data["objects"];
-        assert_eq!(rows[0]["store"]["energy"],200);
-        assert_eq!(rows[0]["cooldownTime"],45);
-        assert_eq!(rows[1],json!({"type":"creep","user":"demo"}));
-        assert_eq!(rows[2]["reservation"]["user"],"demo");
+        assert_eq!(rows[0]["store"]["energy"], 200);
+        assert_eq!(rows[0]["cooldownTime"], 45);
+        assert_eq!(rows[1], json!({"type":"creep","user":"demo"}));
+        assert_eq!(rows[2]["reservation"]["user"], "demo");
         assert!(room_view(json!({})).is_err());
     }
 
@@ -798,6 +861,32 @@ mod tests {
             "http://screeps.com/a/#!/room/shard1/W1N9",
         ] {
             assert!(!permitted_link(url));
+        }
+    }
+
+    #[test]
+    fn world_map_batches_are_bounded_and_use_only_known_stats() {
+        let rooms = json!(["E0S0", "W1N1"]);
+        let (url, payload) = route("mapTerrain", "shard2", &rooms).unwrap();
+        assert_eq!(url, "game/rooms?encoded=true&shard=shard2");
+        assert_eq!(payload.unwrap(), json!({"rooms": rooms}));
+        for (kind, field) in [
+            ("mapNodes", "terminal0"),
+            ("mapMinerals", "minerals0"),
+            ("map", "pvpDamage180"),
+        ] {
+            let (url, payload) = route(kind, "shard2", &rooms).unwrap();
+            assert_eq!(url, "game/map-stats");
+            assert_eq!(
+                payload.unwrap(),
+                json!({"rooms": rooms, "shard":"shard2", "statName":field})
+            );
+        }
+        for kind in ["mapTerrain", "mapMinerals", "mapNodes"] {
+            assert!(route(kind, "shard2", &json!([])).is_err());
+            assert!(route(kind, "shard2", &json!(vec!["W0S0"; 2501])).is_err());
+            assert!(route(kind, "shard2", &json!(["W1N1/foo"])).is_err());
+            assert!(route(kind, "../", &rooms).is_err());
         }
     }
 

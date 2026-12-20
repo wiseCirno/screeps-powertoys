@@ -2,7 +2,7 @@
 
 [下载 Windows x64 版](https://github.com/wiseCirno/screeps-powertoys/releases/latest) · [English](README.md) · [使用指南](docs/guide.zh-CN.md) · [开发与构建](docs/development.md)
 
-在一个窗口里查看 Screeps World 的房间与资源变化、按玩家或房间转账、查看行情、下单和核对交易收益、按玩家或房间查看 PvP 伤害、收发私信、查阅官方 API。
+在一个窗口里浏览 Screeps 世界地图、查看实时房间和建筑、编辑脚本模块、运行控制台指令、用表单或 JSON 编辑 Memory、按玩家或房间转账、查看行情、下单和核对交易收益、按玩家或房间查看 PvP 伤害、收发私信、查阅官方 API。
 
 ![示例账号的概览](docs/overview.png)
 
@@ -10,7 +10,7 @@
 
 1. 下载中文或英文 MSI 安装包，或直接运行便携 EXE。均需 WebView2，当前未签名。首次从 Screeps Atlas 升级请手动下载。
 2. 在登录页打开「设置 → 常规 → 调试模式」，返回后即可查看示例数据。连接账号时请使用[官网生成的受限令牌](https://screeps.com/a/#!/account/auth-tokens)，[按需配置权限](docs/guide.md#endpoint-access)。
-3. 点击头像进入设置。记住登录时，令牌保存在 Windows 凭据管理器中。退出登录会保留独立的本地账单和行情归档。主动发私信或确认[转账与交易](docs/guide.zh-CN.md#转账与交易)时会写入游戏账号。
+3. 点击头像进入设置。记住登录时，令牌保存在 Windows 凭据管理器中。退出登录会保留独立的本地账单和行情归档。提交脚本、执行指令、修改 Memory、发私信或确认[转账与交易](docs/guide.zh-CN.md#转账与交易)时会写入游戏账号。
 
 **MCP 服务器** · 通过 stdio 查询分片快照、排行榜和 API 文档。可选桌面工具支持行情分析、财务统计和私信，转账、下单和发送私信需逐笔确认。[接入 Codex、DeepSeek Harness 或其他 MCP 客户端](docs/guide.zh-CN.md#mcp-服务器)。
 

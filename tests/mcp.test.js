@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {configuration,manualData} from '../ui/mcp-config.js'
 import {highlight} from '../ui/code-tokens.js'
 
-import {rankings,finance,chart,paginate} from '../ui/mcp-data.js'
+import {rankings,finance,chart,marketChart,paginate} from '../ui/mcp-data.js'
 import tools from '../ui/mcp-tools.json' with {type:'json'}
 test('client snippets preserve Windows paths and use stdio without keys',()=>{
   const exe="D:\\User's files\\工具\\Screeps PowerToys.exe"
@@ -87,4 +87,20 @@ test('examples preserve indentation, internal newlines and long source lines',()
   let output=''
   highlight({textContent:' \r\n\n'+text+'\n ',querySelector:()=>null},{append:s=>{output+=s}})
   assert.equal(output,text)
+})
+
+test('MCP price charts reuse daily history and mark stale fallbacks without hiding other failures',async()=>{
+  const row={type:'H',historyAt:100,history:[{date:'2026-12-12',price:2,volume:10}]}
+  const blocked=async()=>{throw 'limited'}
+  const cached=await marketChart(row,{},blocked,300)
+  assert.equal(cached.warning,undefined)
+  assert.equal(cached.bars[0].close,2)
+  const stale=await marketChart(row,{},blocked,4000000)
+  assert.equal(stale.historyAt,100)
+  assert.equal(stale.stale,true)
+  assert.equal(stale.warning,'limited')
+  assert.equal((await marketChart(row,{},async()=>({...row,historyAt:4000000}),4000000)).historyAt,4000000)
+  await assert.rejects(marketChart({type:'H'},{},blocked),e=>e==='limited')
+  await assert.rejects(marketChart(row,{},async()=>{throw 'denied'}),e=>e==='denied')
+  assert.deepEqual((await marketChart(row,{frame:'intraday'},blocked)).bars,[])
 })

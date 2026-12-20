@@ -40,11 +40,11 @@
 
 .tradeDesk .secondaryMain{overflow-y:auto;display:block}
 .tradeDesk .txLayout{grid-template-columns:minmax(300px,.95fr) minmax(340px,1.05fr);gap:18px}
-.txMenu{display:flex;flex-direction:column;gap:4px;padding:8px 12px;overflow:auto}
+.txMenu{display:flex;flex-direction:column;gap:2px;padding:8px 12px;overflow:auto}
 .txMenu h2{font-size:13px;font-weight:550;margin:9px 10px;color:var(--muted)}
-.txMenu button{width:100%;height:auto;min-height:39px;justify-content:flex-start;gap:10px;padding:8px 12px;white-space:normal}
+.txMenu button{width:100%;height:auto;min-height:32px;justify-content:flex-start;gap:9px;padding:5px 12px;white-space:normal}
 .txMenu button[aria-current]{background:var(--hover);font-weight:600}
-.txMenu button[aria-current] svg{color:var(--link)}
+.txMenu button[aria-current] svg{color:inherit}
 .txTop{display:grid;gap:13px;margin:16px 10px;font-size:14px}
 .txTop div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .txTop b{font:600 12px var(--mono);color:var(--fg)}
@@ -61,3 +61,11 @@
 .txSteps b{color:var(--fg);font-family:var(--mono)}
 .txSteps button[data-slot=button]{padding-inline:7px;font-size:12px}
 @container(max-width:660px){.tradeDesk .txLayout{grid-template-columns:minmax(0,1fr);gap:0}}
+
+.txRoutes{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.txRoutes small{color:var(--muted);margin-left:auto}
+.txRoutes p{width:100%;font-size:12px}
+.txRoutes button[aria-pressed=true]{background:var(--hover);color:var(--link)}
+.txDestination{display:flex;align-items:center;gap:5px}
+.txDestination svg{width:14px;height:14px;color:var(--mint)}
+.txDestination .lucide-unlink-2{color:var(--error)}

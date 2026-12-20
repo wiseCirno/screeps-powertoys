@@ -26,11 +26,13 @@
   --color-destructive:var(--error);
 }
 :root{
+  --ui-zoom:1;zoom:var(--ui-zoom);
   --bg:#f8f6f1;--fg:#38342e;--accent:#ca7554;--on-accent:#171512;
   --typeface:system-ui,'Segoe UI',sans-serif;--text:var(--fg);--sans:var(--typeface);
   /* Windows' generic monospace fallback can select small bitmap CJK glyphs. */
   --mono:'Cascadia Mono',Consolas,var(--typeface);
   --muted:color-mix(in srgb,var(--fg) 68%,var(--bg));
+  --nav-fg:color-mix(in srgb,var(--fg) 78%,var(--chrome));
   --line:color-mix(in srgb,var(--fg) 11%,var(--bg));
   --edge:color-mix(in srgb,var(--fg) 20%,var(--bg));
   --hover:color-mix(in srgb,var(--fg) 7%,var(--bg));
@@ -40,7 +42,7 @@
   --link:color-mix(in srgb,var(--accent) 58%,var(--fg));
   --mint:#16745c;--blue:#3768af;--buy:#a85320;--violet:#7554bb;--error:#b63933;
 }
-:root.dark{
+:root[data-theme=dark],:root.dark{
   --card:color-mix(in srgb,var(--fg) 4.5%,var(--bg));
   --raised:color-mix(in srgb,var(--fg) 6.5%,var(--bg));
   --chrome:color-mix(in srgb,var(--bg) 93%,black);
@@ -83,7 +85,10 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 [data-slot=button],.picker{transition:background-color .15s,color .15s,transform .13s}
 .picker{background:var(--bg);gap:10px;box-shadow:none}
 .menu{padding:2px;box-shadow:0 12px 42px #0002,0 2px 6px #0001}
-[data-slot=select-item]{border-radius:6px;min-height:32px}
+[data-slot=select-item]{border-radius:6px;min-height:32px;white-space:normal;overflow-wrap:anywhere}
+.picker [data-slot=select-value]{min-width:0;line-height:1.45;overflow:visible;-webkit-line-clamp:unset;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.preferences .picker[data-slot]{height:auto;min-height:34px;padding-block:6px}
+.menu[data-slot=select-content]{max-width:min(460px,var(--radix-select-content-available-width))}
 [data-slot=switch][data-state=unchecked]{background:var(--edge)}
 [data-slot=switch-thumb]{background:white;box-shadow:0 1px 4px #0003}
 .iconBtn{color:var(--muted);border-radius:7px}
@@ -95,53 +100,56 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .frame :is(button,a,.windowTools,[role=combobox]){-webkit-app-region:no-drag;app-region:no-drag;touch-action:manipulation}
 .resizeTop{display:none}
 @media(any-pointer:coarse){
-  .resizeTop{display:block;position:absolute;inset:0 140px auto 0;height:12px;z-index:1;
+  .resizeTop{display:block;position:absolute;inset:0 140px auto 0;height:7px;z-index:1;
     -webkit-app-region:no-drag;app-region:no-drag;touch-action:none}
 }
-.frame{position:relative;flex-shrink:0;height:46px;gap:7px;padding:0 12px 0 18px;user-select:none}
+.frame{position:relative;flex-shrink:0;height:34px;gap:7px;padding:0 12px 0 13px;user-select:none}
+.frame>.sidebarToggle[data-slot]{width:30px;height:28px;margin-left:-8px;border-radius:6px;color:var(--muted)}
+.frame>.sidebarToggle svg{width:14px;height:14px;pointer-events:none}
+.frameHistory{display:flex;gap:2px;margin-left:-3px;app-region:no-drag}
+.frameHistory>.iconBtn{width:30px;height:28px;border-radius:6px;color:var(--muted)}
+.frame>.sidebarToggle:enabled:hover,.frameHistory>.iconBtn:enabled:hover{color:var(--fg)}
+.frameHistory>.iconBtn:disabled{opacity:.4}
+.frameHistory svg{width:16px;height:16px}
 .brand{padding-right:3px}
 .brand>*{pointer-events:none}
-.wordmark{transform:translateY(2px);width:221px;height:20px;fill:var(--fg);flex-shrink:0}
+.frame>.iconBtn,.frame>.language{height:28px}
+.wordmark{width:188px;height:20px;fill:var(--fg);flex-shrink:0}
 .updatePill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;color:var(--link);background:color-mix(in srgb,var(--accent) 15%,transparent);padding:4px 10px;font:600 12px/1.4 var(--typeface);white-space:nowrap;transition:background-color .12s}
 .updatePill:hover{background:color-mix(in srgb,var(--accent) 24%,transparent)}
 .wordmark .cls-2{fill:#3857df}
 .dark .wordmark .cls-2{fill:#7288ff}
 .grip{flex:1;align-self:stretch}
 .windowTools{align-self:stretch;margin:0 -12px 0 5px}
-.windowTools button{height:100%;width:46px;border-radius:0;color:var(--fg)}
-.windowTools button svg{width:14px;height:14px}
-.windowTools button:nth-child(2) svg{width:11px;height:11px}
-.closeWindow:hover{background:#c42b1c;color:white}
+.windowTools button{height:100%;width:46px;padding:0;border-radius:0;color:var(--fg);cursor:default}
+.windowTools button svg{width:12px;height:12px;stroke:currentColor;stroke-width:1;fill:none}
+.windowTools button:hover{background:var(--hover)}
+.windowTools button:active{background:var(--edge)}
+.windowTools .closeWindow:hover{background:#c42b1c;color:white}
+.windowTools .closeWindow:active{background:#a52618;color:white}
 .language{font-size:13px;background:transparent;border-color:transparent}
 .language:hover{background:var(--hover)}
 .shell{flex:1;min-height:0;align-items:stretch}
-.rail{overflow-y:auto;width:214px;flex-shrink:0;gap:21px;padding:16px 11px 12px;user-select:none;transition:width .19s ease}
-.navGroup{gap:3px}
+.rail{min-height:0;overflow:hidden;width:214px;flex-shrink:0;gap:21px;padding:16px 11px 8px;user-select:none}
+.navGroup{gap:2px;min-height:0;overflow-y:auto;overflow-x:hidden;padding-block:2px}
+.railBottom{flex:none;min-width:0;margin-top:auto}
 .navItem,.userInfo{justify-content:flex-start;width:100%;padding:0 11px;gap:11px;color:var(--fg);border-radius:9px;transition:background-color .15s;white-space:nowrap}
-.navItem{height:37px;font-weight:475;position:relative}
+.navItem{min-height:31px;height:auto;flex:none;padding-block:4px;font-weight:450;gap:9px}
 .navItem:hover,.userInfo:hover{background:var(--hover)}
-.navItem[aria-current]{background:var(--hover);font-weight:600}
-.navItem[aria-current] svg{color:var(--link)}
-.navItem[aria-current]:before{content:"";position:absolute;left:0;width:3px;height:16px;background:var(--accent);border-radius:3px;animation:bar .18s ease}
-.navItem span,.userInfo b{overflow:hidden;text-overflow:ellipsis}
-.railBottom{margin-top:auto}
-.railBottom [data-slot=separator]{margin:9px 0 5px}
-.userInfo{height:56px;text-align:left;padding:6px}
-.userInfo b,.userInfo small{display:block;line-height:1.5}
-.userInfo b{font-weight:570;max-width:130px}
-.userInfo small{color:var(--muted)}
-.userInfo i{display:inline-block;width:6px;height:6px;background:var(--mint);border-radius:50%;margin-right:6px}
+.navItem[aria-current]{background:var(--hover);font-weight:550}
+.railBottom [data-slot=separator]{margin:6px 0 4px}
+.userInfo{height:auto;min-height:44px;gap:8px;text-align:left;padding:5px 6px;color:var(--nav-fg)}
+.userInfo b,.userInfo small{display:block;line-height:1.35;overflow:hidden;text-overflow:ellipsis}
+.userInfo b{font-size:13px;font-weight:550}
+.userInfo small{font-size:11px;color:var(--muted)}
+.userInfo i{display:inline-block;width:5px;height:5px;background:var(--mint);border-radius:50%;margin-right:5px;vertical-align:2px}
 .avatar,.tick{display:grid;place-items:center}
 .avatar{background:color-mix(in srgb,var(--accent) 22%,var(--chrome));color:var(--link);font-weight:bold;width:31px;height:31px;border-radius:50%}
-.miniRail{width:64px}
-.miniRail :is(.navItem span,.userInfo span+span){display:none}
-.miniRail :is(.navItem,.userInfo){justify-content:center;padding:0}
 .surface{flex:1;min-width:0;overflow:auto;background:var(--bg);border-top-left-radius:15px;scrollbar-gutter:stable}
 .gate,.canvas{animation-fill-mode:backwards}
 .canvas{width:min(100%,1536px);margin-inline:auto;padding:clamp(22px,2.5vw,42px)}
 .workspace{container-type:inline-size}
-@keyframes bar{from{transform:scaleY(.3)}}
-@media(max-width:1080px){.rail:not(.miniRail){width:178px}}
+@media(max-width:1080px){.rail{width:178px}}
 
 /* Sign in */
 .connectPane{flex:1;min-height:0;display:grid;grid-template-columns:1.06fr 1fr;border-top:1px solid var(--line)}
@@ -195,42 +203,68 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 @media(max-height:680px){.markTile{display:none}.authPanel{padding-top:18px}.notice{margin:14px 0}}
 
 /* Account menu */
-.deck{flex:1;min-height:0;position:relative;overflow:hidden}
-.deck>.shell{position:absolute;inset:0;background:var(--chrome)}
+.deck{flex:1;min-height:0;position:relative;overflow:hidden;--divider:color-mix(in srgb,var(--fg) 9%,var(--chrome))}
+.deck>.shell{position:absolute;inset:0;background:var(--chrome);border-top:1px solid var(--divider)}
+.deck>.shell>:is(.rail,.sectionRail){border-right:1px solid var(--divider)}
 .deck>.shell[inert]{visibility:hidden;pointer-events:none}
-.railBottom{min-width:0}
-.userInfo .avatar{flex:none}
+.userInfo .avatar,.userInfo .avatar img{width:26px;height:26px;flex:none}
 .identityName{min-width:0;flex:1}
-.identityName b{text-overflow:ellipsis;overflow:hidden;font-size:14px}
-.railBottom .userInfo{gap:9px}
 .userInfo svg:last-child{flex:none;color:var(--muted)}
-.miniRail .accountArrow{display:none}
 .railBottom p[role=alert]{font-size:12px;color:var(--error)}
-.accountMenu{background:var(--raised);color:var(--fg);width:242px;border-radius:15px;box-shadow:0 6px 27px #0002,0 1px 6px #0001;padding:7px;z-index:80;user-select:none;transform-origin:var(--radix-dropdown-menu-content-transform-origin)}
+/* Radix measures the trigger in viewport pixels. Keep positioning unscaled
+   and apply the app zoom only to the menu's contents. */
+[data-radix-popper-content-wrapper]:has(>.accountMenu){zoom:calc(1 / var(--ui-zoom))}
+.accountMenu{
+  zoom:var(--ui-zoom);width:calc(var(--radix-dropdown-menu-trigger-width) / var(--ui-zoom));
+  background:var(--raised);color:var(--nav-fg);border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 3px 12px #0002;padding:5px;z-index:80;user-select:none;transform-origin:var(--radix-dropdown-menu-content-transform-origin)
+}
 .accountMenu[data-state=open]{animation:openMenu .15s cubic-bezier(.2,.8,.2,1) backwards}
 .accountMenu[data-state=closed]{pointer-events:none;animation:closeMenu .1s ease-in both}
 @keyframes closeMenu{to{opacity:0;transform:translateY(4px)}}
 @keyframes openMenu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-.accountMenu .userInfo{height:auto;display:flex;align-items:center;padding:8px 9px;cursor:default}
+.accountMenu .userInfo{cursor:default}
 .accountMenu .userInfo:hover{background:transparent}
-.accountMenu .identityName b{max-width:161px}
-.accountMenu [role=separator]{height:1px;background:var(--line);margin:5px 8px}
-.accountMenu [role=menuitem]{display:flex;align-items:center;cursor:pointer;gap:10px;min-height:36px;padding:7px 10px;border-radius:8px;outline:none;font-size:14px;line-height:1.4}
-.accountMenu [role=menuitem][data-highlighted],.userInfo[aria-current=page],.userInfo[data-state=open]{background:var(--hover)}
-.accountMenu [role=menuitem] svg{width:16px;height:16px}
-.accountMenu kbd{margin-left:auto;font:12px var(--typeface);color:var(--muted)}
+.accountMenu [role=separator]{height:1px;background:var(--line);margin:4px 6px}
+.accountMenu [role=menuitem]{display:flex;align-items:center;cursor:pointer;gap:7px;min-height:31px;padding:5px 6px;overflow-wrap:anywhere;border-radius:8px;outline:none;font-size:13px;font-weight:450;line-height:1.4}
+.accountMenu [role=menuitem][data-highlighted],.userInfo[aria-current=page],.userInfo[data-state=open]{background:var(--hover);color:var(--fg)}
+.accountMenu [role=menuitem] svg{width:16px;height:16px;flex:none}
+.accountMenu kbd{margin-left:auto;font:11px var(--typeface);color:var(--muted);white-space:nowrap}
+
+/* A temporary rail floats over the active view. Hover never resizes a map or chart. */
+.deck[data-collapsed]>.shell>:is(.rail,.sectionRail){
+  position:absolute;inset:0 auto 0 0;z-index:45;background:var(--chrome);
+  visibility:hidden;pointer-events:none;transform:translateX(-100%);
+  transition:transform .16s ease-in,visibility 0s .16s
+}
+.deck[data-collapsed][data-peek]>.shell:not([inert])>:is(.rail,.sectionRail){
+  visibility:visible;pointer-events:auto;transform:translateX(0);
+  transition:transform .17s cubic-bezier(.2,.8,.25,1)
+}
+.deck[data-collapsed]>.shell>.surface{border-top-left-radius:0}
+.sectionLinks{display:flex;flex-direction:column;gap:2px;padding:0 10px 12px;flex:none}
+.sectionLinks .navItem{height:auto;white-space:normal;text-align:left}
+.sectionLinks .navItem svg{flex:none}
+.sectionLinks+.prefSearch{margin-top:6px}
+/* Only line tabs use the underline, which extends beyond the trigger box. */
+.segmented[data-variant=default] button::after{display:none}
+.boardScroll{min-height:0;flex:1;overflow:auto;scrollbar-gutter:stable}
 
 /* Secondary navigation */
-.secondary{--page-pad:clamp(22px,3vw,48px)}
+.secondary{
+  --page-pad:clamp(22px,3vw,48px);
+  --reading-width:940px;
+  --reading-inset:max(var(--page-pad),(100% - var(--reading-width))/2)
+}
 /* Animate only the incoming opaque pane. Its sibling stays mounted but cannot bleed through. */
 .deck>.secondary:not([inert]){animation:sectionIn .19s cubic-bezier(.18,.8,.25,1)}
 .deck[data-return]>.shell:not([inert]){animation:sectionBack .19s cubic-bezier(.18,.8,.25,1)}
 @keyframes sectionIn{from{transform:translateX(18px)}}
 @keyframes sectionBack{from{transform:translateX(-18px)}}
 .sectionRail,.secondaryMain{display:flex;flex-direction:column;min-width:0;min-height:0}
-.sectionRail{width:clamp(244px,21vw,300px);flex-shrink:0;align-self:stretch}
+.sectionRail{width:278px;flex-shrink:0;align-self:stretch}
 .secondaryMain{overflow:hidden;scrollbar-gutter:auto}
-.backToApp{width:calc(100% - 22px);margin:4px 11px 13px;min-height:37px;height:auto;border-radius:9px;padding:6px 10px;justify-content:flex-start;gap:10px;white-space:normal;text-align:left}
+.backToApp{width:calc(100% - 22px);margin:14px 11px 10px;min-height:31px;height:auto;border-radius:9px;padding:4px 10px;justify-content:flex-start;gap:10px;white-space:normal;text-align:left}
 .mailTitle,.docTitle{padding:17px var(--page-pad);min-height:70px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .mailTitle h1,.docTitle h1{font-size:22px;font-weight:620;line-height:1.35;margin-right:auto;letter-spacing:-.4px}
 .preferencesScroll{overflow:auto;height:100%;padding:clamp(24px,3.45vw,60px) var(--page-pad);scrollbar-gutter:stable}
@@ -244,20 +278,18 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .settingsNav p:first-child{margin-top:7px}
 .settingsNav button{flex:none}
 .settingsNav .userInfo{padding-left:10px}
-.settingsNav .navItem{padding:7px 11px;min-height:37px;height:auto}
 .settingsNav [aria-current=page]:before{display:none}
 .settingsNav [aria-current=page] svg{color:inherit}
 @media(max-width:1000px){
- .sectionRail{width:222px}
  .preferences .optionRow{flex-wrap:wrap;gap:10px 15px}
  .preferences .optionRow .rowText{flex:1 1 175px}
- .preferences .optionRow>.picker{max-width:100%}
 }
 /* Preferences */
 .prefs{max-width:900px;margin:0 auto;padding-bottom:18px}
 .prefs h2{font-weight:600;font-size:16px;margin:36px 0 16px}
 .optionRow{gap:22px;padding:15px 0;min-height:65px;border-top:1px solid var(--line)}
-.rowText{font-weight:530;overflow-wrap:anywhere}
+.rowText{min-width:0;font-weight:530;overflow-wrap:anywhere}
+.preferences .optionRow>.picker{flex-shrink:0;max-width:100%}
 .rowText p{font-weight:400;margin-top:2px;font-size:13px}
 .optionRow>.picker,.fontName,.colorEntry{border-radius:22px;box-shadow:none;background:transparent;font-size:14px}
 .wide,.fontName{width:202px;justify-content:flex-start}
@@ -281,12 +313,16 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .colorEntry:focus-within{background:var(--hover)}
 .colorEntry input:not([type=color]){width:70px;height:21px;outline:none;font:13px var(--mono);border:none;background:transparent;box-shadow:none;padding:0}
 .optionRow>.picker:is(:hover,[data-state=open]){background:var(--hover)}
-.navItem svg.lucide{width:18px;height:18px}
-.navItem span{white-space:normal;line-height:1.22;text-align:left;overflow-wrap:anywhere}
+.navItem svg.lucide{width:16px;height:16px}
+.navItem span{min-width:0;white-space:normal;line-height:1.45;padding-block:1px;text-align:left;overflow-wrap:anywhere}
 @media(max-width:1080px){
- .rail:not(.miniRail) .navItem{gap:8px;padding-inline:8px;font-size:13px}
+ .rail .navItem{gap:8px;padding-inline:8px;font-size:13px}
 }
-.navItem[aria-current],.userInfo:hover{color:var(--fg)}
+.shell :is(.navItem,.backToApp,.devNav button,.txMenu button,.roomRail button,.devFile){
+  color:var(--nav-fg);font-size:13px
+}
+.shell :is(.navItem,.backToApp,.devNav button,.txMenu button,.roomRail button,.devFile):is([aria-current]:not([aria-current=false]),:hover,:focus-visible),
+.userInfo:hover{color:var(--fg)}
 .swatch,.swatch input{display:block;border-radius:50%;width:18px;height:18px;cursor:pointer}
 .swatch{border:1px solid var(--edge);overflow:hidden}
 .swatch input{opacity:0;padding:0}

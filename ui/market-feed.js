@@ -144,5 +144,12 @@ export function createFeed({read,commit,get,clock=Date.now,schedule=setTimeout,u
       }else blocked[kind+':'+type]=now+5*minute
     }finally{active=false;wake(850)}
   }
-  return {state,hold(flag){held=flag;wake()},prioritize(types){state.priority=types;wake()},pause(flag){state.paused=flag;wake()},stop(){dead=true;unschedule(timer)}}
+  function resumeAfterLimit(){
+    if(dead||state.error!=='limited')return
+    due.price=due.orderbook=0
+    saveDue(due)
+    state.error=''
+    wake(850)
+  }
+  return {state,resumeAfterLimit,hold(flag){held=flag;wake()},prioritize(types){state.priority=types;wake()},pause(flag){state.paused=flag;wake()},stop(){dead=true;unschedule(timer)}}
 }

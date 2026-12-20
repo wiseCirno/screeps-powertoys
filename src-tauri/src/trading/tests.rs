@@ -173,6 +173,13 @@ fn separate_scheduled_and_matched_receipts() {
         receipt(&json!(["a", 10, 0]), "a").unwrap()["status"],
         "txAccepted"
     );
+    let rejected = receipt(
+        &json!(["a", 10, -2, 169, 1, ["E1N3", 7, "invalid", "W000S1"]]),
+        "a",
+    )
+    .unwrap();
+    assert_eq!(rejected["alternatives"], json!(["E1N3"]));
+    assert!(rejected["filled"].is_null());
     assert_eq!(
         receipt(&json!(["a", 10, -2]), "a").unwrap()["status"],
         "txRejected"

@@ -1,11 +1,12 @@
 import {useEffect,useRef,useState} from 'react'
-import {ArrowRight,ArrowDownLeft,ArrowUpRight,Box,CheckCircle2,LoaderCircle,RefreshCw,Send,FilePlus2,FileMinus2,TriangleAlert} from 'lucide-react'
+import {Link2,Unlink2,ArrowRight,ArrowDownLeft,ArrowUpRight,Box,CheckCircle2,LoaderCircle,RefreshCw,Send,FilePlus2,FileMinus2,TriangleAlert} from 'lucide-react'
 import {request,terminalRead,changedTerminals,desc,fetchBook,forgetBook,holdMarket} from '../app.js'
 import {num,stamp} from '../common.js'
 import {resourceName} from '../resources.js'
 import {freight} from '../logic.js'
 import {t} from '../i18n.js'
-import {resources,applyFill,discover,draft,quantityLimit,listingFee,isDeal,isListing,isBuy,matchingOrders,sampleBook,sampleHomes,samplePeers,samplePreview} from '../trading.js'
+import {useLive} from '../use-live.js'
+import {routeQuery,routeResult,resources,applyFill,discover,draft,quantityLimit,listingFee,isDeal,isListing,isBuy,matchingOrders,sampleBook,sampleHomes,samplePeers,samplePreview} from '../trading.js'
 import {Resource} from './resource.jsx'
 import {Secondary} from './secondary.jsx'
 import {PlayerSearch} from './player-search.jsx'
@@ -148,8 +149,45 @@ function Quantity({value,change,limit}){
   </div>
 }
 
-function Depth({book,selected,onChoose,refresh,op,home,quantity}){
+// Subscribe only during a user-requested route check. Never send a second
+// command on reconnect or pass console output from another request to the UI.
+function RouteProbe({account,shard,query,done}){
+  const sent=useRef(false)
+  const {state}=useLive(account,shard,null,false,packet=>{
+    if((packet.shard??packet.messages?.shard??shard)!==shard)return
+    const results=packet.messages?.results
+    for(const line of Array.isArray(results)?results:[results]){
+      const result=routeResult(query,line)
+      if(result){done(result);break}
+    }
+  })
+  useEffect(()=>{
+    const timer=setTimeout(()=>done({error:'txCheckFailed'}),20000)
+    return ()=>clearTimeout(timer)
+  },[done])
+  useEffect(()=>{
+    if(['denied','limited','network','streamLimit'].includes(state))done({error:state})
+    if(state!=='streamLive'||sent.current)return
+    sent.current=true
+    request('console_run',{session:account.session,shard,expression:query.expression})
+      .catch(error=>done({error}))
+  },[state,query,account,shard,done])
+  return null
+}
+
+function Depth({book,selected,onChoose,refresh,op,home,quantity,account,shard}){
   const qty=Number(quantity),listing=isListing(op),asks=op==='buyNow'||op==='askOrder'
+  const [scan,setScan]=useState(null),[only,setOnly]=useState(false)
+  const routes=scan?.routes
+  const connected=routes&&book.rows.filter(o=>routes.get(o.room))
+  const rows=only&&routes?connected:book.rows
+  function check(){
+    const query=routeQuery(home,book.rows,selected,crypto.randomUUID().replaceAll('-',''))
+    setOnly(false)
+    if(account.demo){
+      setScan({tick:100,routes:new Map(query.rooms.map(room=>[room,room!=='W3S2']))})
+    }else setScan({query})
+  }
   const quoteFee=o=>home&&Number.isSafeInteger(qty)&&qty>0&&o.amount>=qty?
     num(freight({home,other:o.room,amount:qty,pays:true})):'—'
   return <Card className={'txBook'+(listing?' txPriceBook':'')}>
@@ -157,11 +195,24 @@ function Depth({book,selected,onChoose,refresh,op,home,quantity}){
       {book.at&&<small>{stamp(book.at,true)}</small>}
       <IconButton icon={RefreshCw} label={t('refresh')} disabled={book.busy} onClick={refresh}/>
     </div>
+    {!listing&&home&&book.rows.length>0&&<div className="txRoutes">
+      {scan?.query&&<RouteProbe account={account} shard={shard} query={scan.query} done={setScan}/>}
+      <Button size="sm" variant="secondary" onClick={check} disabled={!!scan?.query} title={t('txCheckHint')}>
+        {scan?.query?<LoaderCircle className="animate-spin"/>:<Link2/>}{t('txCheck')}</Button>
+      {routes&&<><Button size="sm" variant="ghost" aria-pressed={only} onClick={()=>{
+        if(!only&&selected&&!connected.some(o=>o.id===selected))onChoose(null)
+        setOnly(!only)
+      }}>
+        {t('txReachable')} · {connected.length}</Button><small>T {scan.tick}</small></>}
+      <p>{t('txCheckHint')}</p>
+      {scan?.error&&<p role="alert">{message(scan.error)}</p>}
+    </div>}
     {book.warning&&<p role="alert">{message(book.warning)}</p>}
-    {book.error?<p role="alert">{message(book.error)}</p>:book.busy?<p>{t('loading')}…</p>:!book.rows.length?<p>{t('empty')}</p>:
+    {book.error?<p role="alert">{message(book.error)}</p>:book.busy?<p>{t('loading')}…</p>:!rows.length?<p>{t('empty')}</p>:
       <><div className="txDepth"><span>{t('room')}</span><span>{t('price')} · Cr</span><span>{t('quantity')}</span>{!listing&&<span>{t('freight')}</span>}</div>
-        <div className="txRows">{book.rows.map(o=><button className="txDepth" key={o.id} aria-pressed={selected===o.id} onClick={()=>onChoose(o)}>
-          <span>{o.room}</span><b>{num(o.price,3)}</b><span>{num(o.amount)}</span>{!listing&&<span>{quoteFee(o)}</span>}
+        <div className="txRows">{rows.map(o=><button className="txDepth" key={o.id} aria-pressed={selected===o.id} onClick={()=>onChoose(o)}>
+          <span className="txDestination">{routes?.has(o.room)&&(routes.get(o.room)?
+            <Link2 aria-label={t('txReachable')}/>:<Unlink2 aria-label={t('txPath')}/>)}{o.room}</span><b>{num(o.price,3)}</b><span>{num(o.amount)}</span>{!listing&&<span>{quoteFee(o)}</span>}
         </button>)}</div></>}
   </Card>
 }
@@ -238,6 +289,7 @@ export default function Terminal({account,shard,asset,paused,onBack}){
     try{
       const result=account.demo?{status:'txSimulated'}:await request('trade_submit',{session:account.session,shard,id:ticket.id})
       finish({...result,quote:ticket.quote,at:Date.now()})
+      if(result.code===-2)return // Preserve the draft for a different terminal or order.
       amount('')
       if(!account.demo){
         changedTerminals(account,shard,ticket.quote)
@@ -262,7 +314,10 @@ export default function Terminal({account,shard,asset,paused,onBack}){
         <p>{stamp(receipt.at)} · {t(receipt.quote.op)} · {receipt.quote.home} {receipt.quote.destination&&' / '+receipt.quote.destination}
           {' · '}{receipt.quote.resource} × {num(receipt.quote.amount)}
           {receipt.filled!=null&&' · '+(typeof receipt.filled==='number'?t(receipt.quote.op==='transfer'?'txFilled':'txExecuted')+' '+num(receipt.filled):receipt.filled)}
-          {receipt.tick&&' · T '+receipt.tick}</p></div>
+          {receipt.tick&&' · T '+receipt.tick}</p>
+        {receipt.code===-2&&<p>{t('txReroute')}</p>}
+        {receipt.code===-2&&receipt.alternatives?.length>0&&<p>{t('txReachable')} · {receipt.alternatives.join(' · ')}</p>}
+      </div>
     </div>}
     <div className="txLayout" inert={pending||!!ticket} aria-busy={pending}>
       <Card className="txCompose">
@@ -301,9 +356,9 @@ export default function Terminal({account,shard,asset,paused,onBack}){
         <p>{t(account.demo?'txSample':'txPermission')}</p>
       </Card>
       <div className="txAside">
-        {trading&&<Depth op={op} home={depot?.room} quantity={quantity} book={depth} selected={selected} onChoose={o=>{
+        {trading&&<Depth key={JSON.stringify([op,depot?.room,bookKey,receipt?.at])} account={account} shard={shard} op={op} home={depot?.room} quantity={quantity} book={depth} selected={selected} onChoose={o=>{
           if(listing)setPrice(String(o.price))
-          order(o.id);fail('')
+          order(o?.id||'');fail('')
         }} refresh={()=>{order('');update(n=>n+1)}}/>}
         {depot&&<Card className="txStock"><div className="title"><Box size={17}/><h2>{depot.room} · Terminal</h2>
           {(depot.at||mine.at)&&<small>{stamp(depot.at||mine.at,true)}</small>}</div>

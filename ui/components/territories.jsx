@@ -9,7 +9,7 @@ import {Button} from './ui/button'
 import {Input} from './ui/input'
 import {Table,TableHeader,TableBody,TableRow,TableCell,TableHead} from './ui/table'
 import {point,mark,world,nearest} from '../world.js'
-import {roomURL,num} from '../common.js'
+import {num} from '../common.js'
 import {t} from '../i18n.js'
 
 export function Emblem({badge}){
@@ -24,7 +24,7 @@ export function Personal({name,stats,onLocate,badge,children}){
     {onLocate&&<Button aria-label={t('distribution')} variant="ghost" size="icon-sm" onClick={onLocate}><Crosshair/></Button>}
   </Card>
 }
-function Distribution({data,current,pick,shard}){
+function Distribution({data,current,pick}){
   const ref=useRef(),lookup=useRef()
   useLayoutEffect(()=>{
     const ctx=world(ref.current,data)
@@ -43,8 +43,8 @@ function Distribution({data,current,pick,shard}){
     for(const name of current.reserved)mark(ctx,name,data,'#f5ae64',1)
     for(const [name] of current.rooms)mark(ctx,name,data,'#65f2d4',1)
   },[data,current])
-  const tag=(name,level)=><a key={name} href={roomURL(shard,name)} target="_blank" rel="noreferrer">
-    {name}<small>{level?'RCL '+level:t('mines')}</small></a>
+  const tag=(name,level)=><button key={name} type="button" data-open-room={name}>
+    {name}<small>{level?'RCL '+level:t('mines')}</small></button>
   return <Card><div className="title"><h2>{t('distribution')}</h2><small>{data.width} × {data.height}</small></div>
     <div className="matrix"><canvas ref={ref} className="worldMap" aria-label={t('distribution')}
       onClick={e=>{const p=nearest(e,lookup.current,data);if(p)pick(p)}}/></div>
@@ -88,7 +88,7 @@ function useActivity({snapshot,shard,account,paused,busy},metric){
 
 const size=12
 export function Territories(props){
-  const {snapshot,shard,account}=props
+  const {snapshot,account}=props
   const players=snapshot.owners
   const mine=players.find(p=>p.self)
   const [search,query]=useState(''),[page,go]=useState(0),[selected,select]=useState(null)
@@ -157,7 +157,7 @@ export function Territories(props){
         </Table>
         <PageBar index={index} count={list.length} size={size} change={move}/>
       </Card>
-      <div className="atlas"><Distribution data={snapshot} current={active} pick={locate} shard={shard}/>
+      <div className="atlas"><Distribution data={snapshot} current={active} pick={locate}/>
         <p className="fine">{t('territoryNote')}</p></div>
     </div>
   </>

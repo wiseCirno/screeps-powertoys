@@ -1,0 +1,60 @@
+.roomRail{padding:0 10px 15px;overflow:auto;min-height:0}
+.roomRail h3,.roomRail [data-slot=button],.objectStats h3,.objectStats dl>div,.worldControls,.worldHint,.worldReadout{display:flex;align-items:center;gap:9px}
+.roomRail h3,.roomRail p{font-size:13px;color:var(--muted);padding:16px 12px 7px;font-weight:500}
+.roomRail [data-slot=button]{width:100%;justify-content:start;min-height:32px;height:auto;padding:5px 12px;border-radius:9px;white-space:normal;text-align:left;margin:2px 0}
+.roomRail b{font:500 13px var(--mono)}
+.roomRail small,.objectStats small{margin-left:auto;font:12px var(--mono);color:var(--muted)}
+.roomRail svg,.objectStats h3 svg{width:16px;height:16px;color:var(--muted)}
+.roomRail button[aria-current=true]{background:var(--hover)}
+.roomRail button[aria-current=true] svg{color:inherit}
+.roomsPage .secondaryMain{container-type:size}
+.roomPending,.worldPane{flex:1;min-height:0;position:relative}
+.roomPending{background:var(--hover);margin:15px}
+.worldPane{color:#eee;background:#111216;overflow:hidden;isolation:isolate}
+.worldSurface{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:default;outline:none}
+.worldControls,.worldReadout,.worldHint{position:absolute;padding:5px;border-radius:10px;background:#202024ed;box-shadow:0 2px 12px #0003;color:#eaeaea;gap:4px;font-size:13px}
+.worldControls{right:16px;bottom:16px}
+.worldControls b{min-width:44px;text-align:center;font:13px var(--mono)}
+.worldReadout,.worldHint{left:16px;padding:10px 13px;gap:13px}
+.worldPicker.picker{position:absolute;top:16px;right:16px;background:#202024f2;color:#eee;box-shadow:0 2px 12px #0003;max-width:46%;padding:9px 13px;min-height:38px;height:auto;border-radius:10px}
+.worldPicker.picker:hover,.worldPicker.picker[data-state=open]{background:#343439}
+.worldReadout{top:16px;pointer-events:none;flex-wrap:wrap;max-width:calc(100% - 280px);gap:6px 12px;overflow-wrap:anywhere}
+.worldReadout b,.worldReadout span:last-child{font:550 13px var(--mono)}
+.worldReadout span{color:#d8d5cf}
+.worldReadout b:not(:first-of-type){color:#ffc49e}
+.worldReadout [data-status=nodeActive]{color:#94e3bc}
+.worldReadout [data-status=nodeDamage]{color:#ffce83}
+.worldReadout [data-status=nodeRepair]{color:#ff9b91}
+.worldHint{bottom:16px;color:#c4c4c4;max-width:calc(100% - 245px)}
+.worldHint button,.worldControls button{color:#eee}
+.worldHint button:hover,.worldControls button:hover{background:#ffffff16;color:white}
+.roomDetail{position:relative;flex:1;display:flex;min-height:0;isolation:isolate}
+.replayStatus{margin:auto;display:grid;justify-items:center;gap:12px;padding:24px;text-align:center}
+.replayStatus p{color:var(--muted)}
+.replayStatus>div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.objectPane{
+  position:absolute;top:14px;right:16px;width:min(318px,100% - 92px);max-height:min(62%,540px);
+  display:flex;flex-direction:column;border-radius:12px;
+  color:var(--fg);background:var(--card);box-shadow:0 3px 18px #0003
+}
+@container(max-width:800px){
+  .roomTools:has(.playControls,.retryStream)~.objectPane{top:72px;max-height:min(62%,100% - 88px)}
+}
+.objectPane>.iconBtn{position:absolute;right:8px;top:7px;z-index:1}
+.objectStats{padding:0 14px 10px;overflow:auto;user-select:text;border-radius:inherit}
+.objectStats h3{position:sticky;top:0;background:var(--card);min-height:46px;padding-right:36px;overflow-wrap:anywhere;font:600 14px var(--mono);color:var(--link)}
+.objectStats small{white-space:nowrap}
+.objectStats .resourceSymbol{white-space:normal;overflow-wrap:anywhere}
+.objectStats .resourceIcon{width:21px;height:21px}
+.objectStats dl>div:has(.resourceIcon){align-items:center;padding-block:4px}
+.objectStats>b{font-size:13px;overflow-wrap:anywhere}
+.objectStats dl>div{padding-block:6px;justify-content:space-between;align-items:baseline;flex-wrap:wrap;font:12px/1.5 var(--mono)}
+.objectStats dt{color:var(--muted)}
+.objectStats dd{overflow-wrap:anywhere;text-align:right;max-width:100%;margin:0 0 0 auto}
+@container (max-width:765px){
+  .roomDetail:has(.playControls) .objectPane{top:72px;max-height:min(62%,100% - 86px)}
+  .worldHint[data-hint=mapHint],.worldHint[data-hint=loading]{display:none}
+  .worldReadout{top:64px;max-width:calc(100% - 32px)}
+  .worldPicker.picker{max-width:calc(100% - 32px)}
+  .worldHint{bottom:68px;max-width:calc(100% - 32px)}
+}

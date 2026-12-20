@@ -523,7 +523,7 @@ export function badgeIcon(info){
   }
   if(!safePath(shape?.path1)||!shape.path1||shape.path2&&!safePath(shape.path2))return null
   const [base,primary,secondary]=[info.color1,info.color2,info.color3].map(getBadgeColor)
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="rotate(${rotation} 50 50)"><rect x="-25" y="-25" width="150" height="150" fill="${base}"/><path d="${shape.path1}" fill="${primary}"/><path d="${shape.path2||''}" fill="${secondary}"/></g></svg>`
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 100 100"><defs><clipPath id="disc"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#disc)"><g transform="rotate(${rotation} 50 50)"><rect x="-25" y="-25" width="150" height="150" fill="${base}"/><path d="${shape.path1}" fill="${primary}"/><path d="${shape.path2||''}" fill="${secondary}"/></g></g></svg>`
   return 'data:image/svg+xml,'+encodeURIComponent(svg)
 }
 

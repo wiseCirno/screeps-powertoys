@@ -51,3 +51,15 @@ export function chart(row,{frame='daily',overlay='MA',indicator='MACD',limit=30}
   return {resource:row.type,frame,indicator,overlay,source:['dayK','intraday'].includes(frame)?'local midpoint samples':'daily averages',
     historyAt:row.historyAt,bookAt:row.bookAt,bars:bars.slice(-limit),upper:lines(upper),lower:lines(lower),histogram:histogram?.slice(-limit)}
 }
+
+export async function marketChart(row,args,load,now=Date.now()){
+  if(['dayK','intraday'].includes(args.frame)||row.history?.length&&now-row.historyAt<3600000)
+    return chart(row,args)
+  let updated
+  try{updated=await load()}
+  catch(error){
+    if(!['limited','network'].includes(error)||!row.history?.length||!row.historyAt)throw error
+    return {...chart(row,args),stale:true,warning:error}
+  }
+  return chart(updated,args)
+}

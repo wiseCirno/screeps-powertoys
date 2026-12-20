@@ -1,0 +1,242 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {locationOf,roomAt,focusRoom,pickRoom,limitView,zoomAt,adjacentRooms,worldIndex,detailTiles} from '../ui/world.js'
+import {advanceRoom,replayFrames,roomAnimationTime,liveObjects} from '../ui/live-data.js'
+import {bindCamera,interpolate,limitRoom,project,roomCenter,roomCrop,roomResolution,roomLayout,roomViewport,zoomAround} from '../ui/map-camera.js'
+import {tileAt} from '../ui/room-grid.js'
+import {badgeIcon} from '../ui/badge.js'
+
+const map={width:160,height:100},size={w:1260,h:800},middle={x:630,y:400}
+
+test('world coordinates and picks agree across all four quadrants and both zero axes',()=>{
+  assert.deepEqual(locationOf('W0N0'),{x:-1,y:-1})
+  assert.equal(roomAt(0,0),'E0S0')
+  for(let x=-80;x<80;x++)for(let y=-50;y<50;y++)assert.deepEqual(locationOf(roomAt(x,y)),{x,y})
+  for(const bad of ['E0N0.png','W03S2','../','E1S1/foo','W2N3?x'])assert.equal(locationOf(bad),null)
+  const v=focusRoom('W55S41',size,map)
+  assert.equal(pickRoom(v,middle,size,map),'W55S41')
+  assert.equal(pickRoom(v,{x:middle.x+v.scale,y:middle.y-v.scale},size,map),'W54S40')
+  assert.equal(detailTiles(v,size,map)[0].name,'W55S41')
+})
+test('zoom is anchored at the pointer, clamps edges and avoids a shard full of requests',()=>{
+  const v=focusRoom('E20N20',size,map),p={x:310,y:100}
+  const next=zoomAt(v,p,1.7,size,map)
+  assert.equal(pickRoom(v,p,size,map),pickRoom(next,p,size,map))
+  const far=limitView({x:-10000,y:5000,scale:.01},size,map)
+  assert.equal(detailTiles(far,size,map).length,0)
+  assert.equal(pickRoom(far,{x:0,y:0},size,map),'W79S10')
+  for(const tile of detailTiles(limitView({x:999,y:888,scale:110},size,map),size,map)){
+    assert.ok(tile.x<80&&tile.y<50)
+  }
+})
+test('room ownership distinguishes remote mines and reuses local profile and badges',()=>{
+  const badge={type:5,param:12,color1:'#303b46',color2:'#a3ecd9',color3:'#ca7554'}
+  const index=worldIndex({...map,owners:[{name:'Neighbor',rooms:[['W1S0',6]],reserved:['E2S0']}],badges:{Neighbor:badge}},
+    [{name:'W0S0',home:true,level:8},{name:'E1S1',home:false}],{name:'Example',badge})
+  assert.equal(index.cells.get('E1S1').level,0)
+  assert.equal(index.cells.get('W0S0').self,true)
+  assert.equal(index.cells.get('E2S0').owner,'Neighbor')
+  assert.equal(index.cells.get('W1S0').badge,badge)
+  assert.match(decodeURIComponent(badgeIcon(badge)),/clip-path="url\(#disc\)"/)
+})
+test('first frame, replay, reconnect and repeated ticks never send zero to eased movement',()=>{
+  for(const pair of [[undefined,0,false],[0,123,false],[4,5,true],[4,4,false],[17,2,true]]){
+    const time=roomAnimationTime(...pair)
+    assert.ok(time>0&&time<1/60)
+  }
+  assert.ok(roomAnimationTime(3,4,false)>1)
+  const seed=advanceRoom(null,{objects:{a:{x:2,y:1,type:'creep',spawning:true},b:{x:2,y:1,type:'spawn'},c:{x:0,y:0,type:'powerCreep'}}})
+  const moved=advanceRoom(seed,{gameTime:123,objects:{c:{x:1}}})
+  assert.equal(liveObjects(moved).length,3)
+  assert.equal(moved.objects.a,seed.objects.a)
+})
+
+test('outside arrows cross the W/E and N/S seams and stop at the shard boundaries',()=>{
+  assert.deepEqual(adjacentRooms('W0N0',map),{north:'W0N1',east:'E0N0',south:'W0S0',west:'W1N0'})
+  assert.deepEqual(adjacentRooms('W55S41',map),{north:'W55S40',south:'W55S42',west:'W56S41',east:'W54S41'})
+  assert.deepEqual(adjacentRooms('E79S49',map),{north:'E79S48',west:'E78S49'})
+  assert.deepEqual(adjacentRooms('W79N49',map),{south:'W79N48',east:'W78N49'})
+  assert.deepEqual(adjacentRooms('bad',map),{})
+})
+test('zoom keeps the world point and the room tile under the pointer all the way through',()=>{
+  const square={w:1,h:1},p={x:23.5/50,y:26.5/50}
+  const limit=v=>limitRoom(v,square)
+  const a=roomCenter(),b=zoomAround(a,p,10,square,limit)
+  assert.equal(b.scale,5)
+  const base=focusRoom('W55S41',size,map),cursor={x:210,y:167}
+  const final=zoomAt(base,cursor,2,size,map)
+  const anchor=project(base,cursor,size)
+  for(const t of [0,.08,.2,.5,.95,1]){
+    const {x,y}=project(interpolate(a,b,t),p,square)
+    assert.deepEqual(tileAt({left:0,top:0,width:1,height:1},x,y),[23,26])
+    const q=project(interpolate(base,final,t),cursor,size)
+    assert.ok(Math.hypot(q.x-anchor.x,q.y-anchor.y)<1e-12)
+  }
+  assert.deepEqual(limit({x:-2,y:4,scale:2}),{x:-.125,y:1.125,scale:2})
+  assert.equal(zoomAround(b,p,.01,square,limit).scale,.4)
+})
+test('room resolution accounts for output density with a bounded WebGL buffer',()=>{
+  assert.equal(roomResolution(800,1),1600)
+  assert.equal(roomResolution(1200,1.5),1920)
+  assert.equal(roomResolution(2212,1),2304)
+  assert.equal(roomResolution(3840,2),2304)
+})
+test('room boundaries scale and pan independently of the surrounding viewport',()=>{
+  const viewport=roomViewport(1200,800)
+  const small=roomLayout({x:.5,y:.5,scale:.8},viewport)
+  assert.equal(small.side,500)
+  assert.equal(small.left,350)
+  assert.equal(small.top,150)
+  const large=roomLayout({x:.75,y:.8,scale:3},viewport)
+  assert.ok(large.side>1200&&large.left<0&&large.top<0)
+  assert.ok(large.left+large.side<1200&&large.top+large.side<800)
+  assert.equal(large.span,1200)
+  assert.equal(large.dx+large.span,large.side)
+  assert.equal(large.dy+large.span,large.side)
+})
+test('the render surface covers the visible region of a dragged room without stretching',()=>{
+  for(const [w,h] of [[1340,720],[430,700],[320,280]]){
+    const size=roomViewport(w,h)
+    for(const scale of [.4,.75,1,1.6,3,5])for(const x of [-2,0,.2,.5,.85,2]){
+      const view=limitRoom({x,y:1-x,scale},size)
+      const {left,top,side,span,dx,dy}=roomLayout(view,size)
+      for(const [start,offset,pixels] of [[left,dx,w],[top,dy,h]]){
+        assert.ok(start+offset<=Math.max(0,start)+1e-6)
+        assert.ok(start+offset+span>=Math.min(start+side,pixels)-1e-6)
+        assert.ok(offset>=0&&offset+span<=side+1e-6)
+        assert.ok(start<pixels&&start+side>0)
+      }
+    }
+  }
+})
+test('a zoomed room reuses its texture on short drags and stays covered across long pans',()=>{
+  const size=roomViewport(1016,722)
+  let previous,changes=0
+  // A drag across the full room and back, including both off-center edges.
+  for(let i=0;i<=400;i++){
+    const x=Math.abs(i-200)/200
+    const layout=roomLayout({x,y:1-x,scale:4.22},size)
+    const crop=roomCrop(layout,previous)
+    if(crop!==previous)changes++
+    previous=crop
+    for(const [start,origin,pixels] of [[layout.left,crop.x,1016],[layout.top,crop.y,722]]){
+      assert.ok(origin>=0&&origin+crop.width<=1+1e-7)
+      assert.ok(start+origin*layout.side<=Math.max(0,start)+1e-6)
+      assert.ok(start+(origin+crop.width)*layout.side>=Math.min(pixels,start+layout.side)-1e-6)
+    }
+  }
+  assert.ok(changes>1&&changes<30)
+})
+test('zoom preserves the centered tile across the full viewport and restores full room coverage',()=>{
+  const size=roomViewport(800,760)
+  let crop
+  for(const scale of [1,1.5,2,3,4,5,3.5,2,1,.4]){
+    const layout=roomLayout({...roomCenter(),scale},size)
+    crop=roomCrop(layout,crop)
+    assert.equal(layout.left+layout.side/2,400)
+    assert.equal(layout.top+layout.side/2,380)
+    assert.ok(crop.width>=layout.span/layout.side-1e-7)
+    assert.ok(crop.width<=1.55*layout.span/layout.side)
+    if(scale<=1.5)assert.deepEqual(crop,{x:0,y:0,width:1})
+  }
+})
+test('slower consecutive moves still finish before the next frame on fast shards',()=>{
+  assert.equal(roomAnimationTime(1,2,false,2.5),1.9)
+  assert.equal(roomAnimationTime(1,2,false,1),.9)
+  assert.equal(roomAnimationTime(1,2,true,1),.001)
+  assert.equal(roomAnimationTime(2,4,false,4),.001)
+  assert.ok(roomAnimationTime(2,3,false,0)>0)
+})
+
+test('battle archives replay sparse changes from the block start and reject gaps',()=>{
+  const chunk={room:'W1N2',base:1200,ticks:{
+    1200:{a:{x:4,y:6,body:[{hits:80}]},b:{x:2}},1201:{a:{x:5,body:{0:{hits:10}}},b:null},1202:{}
+  }}
+  const frames=replayFrames(chunk,'W1N2',1201)
+  assert.deepEqual(frames.map(f=>f.tick),[1200,1201,1202])
+  assert.equal(frames[0].objects.a.body[0].hits,80)
+  assert.deepEqual(frames[1].objects.a,{x:5,y:6,body:[{hits:10}]})
+  assert.equal(frames[2].objects.b,undefined)
+  assert.throws(()=>replayFrames(chunk,'W1N3',1201))
+  assert.throws(()=>replayFrames(chunk,'W1N2',1300))
+  assert.throws(()=>replayFrames(chunk,'W1N2',1203))
+  delete chunk.ticks[1201]
+  assert.throws(()=>replayFrames(chunk,'W1N2',1202))
+})
+
+test('middle mouse pans without autoscroll, selection or navigation, and side buttons stay free',t=>{
+  const listeners={}
+  let captures=0,prevented=0,taps=0
+  const surface={
+    addEventListener:(key,fn)=>{listeners[key]=fn},
+    removeEventListener:key=>{delete listeners[key]},
+    getBoundingClientRect:()=>({left:0,top:0,width:700,height:700}),
+    closest:()=>null,setPointerCapture:()=>captures++
+  }
+  const saved=globalThis.cancelAnimationFrame
+  globalThis.cancelAnimationFrame=()=>{}
+  t.after(()=>{if(saved)globalThis.cancelAnimationFrame=saved;else delete globalThis.cancelAnimationFrame})
+  let view=roomCenter()
+  const camera=bindCamera(surface,{
+    size:()=>roomViewport(700,700),view:()=>view,limit:v=>v,update:v=>{view=v},tap:()=>taps++
+  })
+  const event={button:1,pointerType:'mouse',pointerId:1,target:surface,clientX:200,clientY:310,preventDefault:()=>prevented++}
+  for(const button of [2,3,4])listeners.pointerdown({...event,button})
+  assert.equal(captures,0)
+  listeners.pointerdown(event)
+  listeners.pointerup({...event,type:'pointerup'})
+  listeners.auxclick(event)
+  assert.equal(prevented,2)
+  listeners.pointerdown(event)
+  listeners.pointermove({...event,clientX:300,clientY:220})
+  listeners.pointerup({...event,type:'pointerup',clientX:300,clientY:220})
+  assert.ok(view.x<.5&&view.y>.5)
+  assert.equal(taps,0)
+  listeners.pointerdown({...event,button:0})
+  listeners.pointerup({...event,button:0,type:'pointerup'})
+  assert.equal(taps,1)
+  let menuBlocked=false
+  listeners.contextmenu({...event,button:2,preventDefault(){menuBlocked=true}})
+  assert.equal(menuBlocked,true)
+  camera.dispose()
+  assert.deepEqual(listeners,{})
+})
+
+test('navigation uses one native click per tap and suppresses drag clicks only',t=>{
+  const listeners={}
+  const surface={
+    addEventListener:(key,fn)=>{listeners[key]=fn},
+    removeEventListener:key=>{delete listeners[key]},
+    getBoundingClientRect:()=>({left:0,top:0,width:700,height:700})
+  }
+  const button={
+    closest:()=>button,classList:{contains:key=>key==='neighbor'},
+    setPointerCapture(){},click:()=>assert.fail('a synthetic click could travel an extra room')
+  }
+  const saved=globalThis.cancelAnimationFrame
+  globalThis.cancelAnimationFrame=()=>{}
+  t.after(()=>{if(saved)globalThis.cancelAnimationFrame=saved;else delete globalThis.cancelAnimationFrame})
+  const viewport=roomViewport(700,700)
+  let view=roomCenter()
+  const controller=bindCamera(surface,{
+    size:()=>viewport,view:()=>view,limit:v=>limitRoom(v,viewport),update:v=>{view=v},
+    tap:()=>assert.fail('neighbor taps should not select a tile')
+  })
+  const event={button:0,pointerId:1,target:button,clientX:20,clientY:310}
+  const clickBlocked=detail=>{
+    let blocked=false
+    listeners.click({detail,preventDefault(){blocked=true},stopPropagation(){}})
+    return blocked
+  }
+  listeners.pointerdown(event)
+  listeners.pointerup({...event,type:'pointerup'})
+  assert.equal(clickBlocked(1),false)
+  listeners.pointerdown(event)
+  listeners.pointermove({...event,clientX:150})
+  listeners.pointerup({...event,type:'pointerup',clientX:150})
+  assert.ok(view.x<.5)
+  assert.equal(clickBlocked(1),true)
+  assert.equal(clickBlocked(0),false)
+  controller.dispose()
+  assert.deepEqual(listeners,{})
+})

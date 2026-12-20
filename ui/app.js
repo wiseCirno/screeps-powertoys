@@ -1,6 +1,6 @@
 import {t} from './i18n.js'
 import {scanActivity} from './activity.js'
-import {standings} from './account.js'
+import {standings,currentSeason} from './account.js'
 import {num} from './common.js'
 import {createReads,eachLimit} from './reads.js'
 import {Snapshots,lifetime} from './snapshots.js'
@@ -20,14 +20,17 @@ const reads=createReads(async(account,shard,kind,arg)=>{
   const data=await request('read',{session:account.session,shard,kind,arg})
   return kind==='objects'?{...data,receivedAt:Date.now()}:data
 })
+export function worldRead(account,shard,kind,rooms,active){
+  return reads.read(account,shard,kind,rooms,{priority:0,active})
+}
 export function terminalRead(account,shard,kind,arg,force=false,active){
   return reads.read(account,shard,kind,arg,{force,priority:kind==='objects'?2:3,active})
 }
-export async function roomTerrain(account,shard,name){
+export async function roomTerrain(account,shard,name,force=false){
   const prefix=account.profile.id+'.'+shard
   const tiles=terrain.get(prefix)
   if(tiles?.[name])return tiles[name]
-  const config={...policy(account),minutes:1440}
+  const config={...policy(account,force),minutes:1440}
   const result=await cache.read(prefix+'.terrain.'+name,config,async()=>{
     const response=await reads.read(account,shard,'terrain',name,{priority:3})
     const raw=terrainFor(response?.terrain,name)
@@ -94,7 +97,28 @@ export async function shardNames(account){
   }
   return data?.names||[]
 }
-export const request=(cmd,args)=>invoke?invoke(cmd,args):Promise.reject('unavailable')
+// A shard lookup may hit its quota before the sidebar mounts.
+let pendingLimit
+export const hadLimit=session=>pendingLimit?.session===session&&pendingLimit.until>Date.now()
+export function quotaRestored(session){
+  if(pendingLimit?.session===session)pendingLimit=null
+  if(session!==auth?.session)return
+  for(const [key,slot] of cache.slots)if(key.startsWith(auth.profile.id+'.')&&slot.error==='limited')slot.retry=0
+  feed?.resumeAfterLimit()
+  window.dispatchEvent(new CustomEvent('screeps-resume',{detail:session}))
+}
+export function rateNotice(session){
+  if(session==null)return
+  pendingLimit={session,until:Date.now()+60000}
+  if(window.dispatchEvent)window.dispatchEvent(new CustomEvent('screeps-limit',{detail:session}))
+}
+export async function request(cmd,args){
+  if(!invoke)throw 'unavailable'
+  try{return await invoke(cmd,args)}catch(error){
+    if(error==='limited'&&cmd!=='check_update')rateNotice(args?.session)
+    throw error
+  }
+}
 export const desc=err=>t(['invalid','denied','network','limited','incomplete','unavailable','cacheError','vault','browser'].includes(String(err))?String(err):'unavailable')
 function gateway(account,s,force=false){
   const call=async(kind,arg=null)=>{
@@ -125,7 +149,7 @@ function gateway(account,s,force=false){
 }
 export function clearAccount(){
   if(auth)reads.clear(auth)
-  auth=null;sharing=null
+  auth=null;sharing=null;pendingLimit=null
   stopMarket()
   cache.slots.clear();db.clear();terrain.clear()
 }
@@ -236,14 +260,14 @@ export function mountBoard(user,shard,page,notify){
   const key=user.profile.id+'.'+shard
   const section=page==='territories'?'conflicts':page
   const view=key+'.'+section
-  const profileKey=user.profile.id+'.profile',rankKey=user.profile.id+'.ranks'
+  const profileKey=user.profile.id+'.profile',rankKey=()=>user.profile.id+'.ranks.'+currentSeason()
   const showAccount=user.session!=null&&!user.demo&&(page==='overview'||page==='market')
   let alive=true,last,stocks
   const display=()=>{
     if(!alive||auth!==user)return
     const slot=cache.slot(view)
     const next={
-      profile:cache.slot(profileKey).data,ranks:cache.slot(rankKey).data,
+      profile:cache.slot(profileKey).data,ranks:cache.slot(rankKey()).data,
       homes:page==='quotes'?(cache.slot(key+'.overview').data||cache.slot(key+'.overview').preview)?.rooms||stocks:null,
       snapshot:slot.data||slot.preview,busy:!!slot.pending,progress:slot.progress,error:slot.error
     }
@@ -255,7 +279,7 @@ export function mountBoard(user,shard,page,notify){
     if(showAccount){
       const call=gateway(user,shard,force)
       call('me').then(display,display)
-      if(page==='overview')cache.read(rankKey,{...policy(user,force),loaded:display},
+      if(page==='overview')cache.read(rankKey(),{...policy(user,force),loaded:display},
         ()=>standings(call,user.profile.name)).then(display,display)
     }
     if(!slot.pending){
@@ -266,11 +290,11 @@ export function mountBoard(user,shard,page,notify){
   }
   // Poll cheap in-memory progress only. Avoid re-entering the cache/restore
   // pipeline on every paint or visibility event while all snapshots are fresh.
-  const watched=[view,...(showAccount?[profileKey]:[]),...(showAccount&&page==='overview'?[rankKey]:[])]
+  const watched=()=>[view,...(showAccount?[profileKey]:[]),...(showAccount&&page==='overview'?[rankKey()]:[])]
   const onVisible=()=>{
     if(document.hidden||!alive||auth!==user)return
     const now=Date.now(),ttl=(retention(user)||60)*60000
-    if(watched.some(k=>{
+    if(watched().some(k=>{
       const r=cache.slots.get(k)
       return !r||!r.pending&&!(r.retry>now)&&(!r.data||now-r.data.at>=ttl)
     }))sync(false)
@@ -367,6 +391,12 @@ function publishOverview(user,shard,{at,tick,account,rooms,discoveryFailed,skipp
 export function shareScope(account,shard){
   sharing=account?{account,shard}:null
 }
+export function roomDirectory(user,shard){
+  if(user!==auth)return {}
+  const key=user.profile.id+'.'+shard
+  const home=cache.slots.get(key+'.overview')
+  return {overview:home?.data||home?.preview,map:cache.slots.get(key+'.conflicts')?.data}
+}
 export async function toolSnapshot(user,shard,page,force=false){
   if(auth!==user)throw 'cancelled'
   const key=user.profile.id+'.'+shard+'.'+page
@@ -375,7 +405,7 @@ export async function toolSnapshot(user,shard,page,force=false){
   return page==='quotes'?latestQuotes(user,shard,data):data
 }
 export async function toolRanks(user,shard){
-  return cache.read(user.profile.id+'.ranks',policy(user),()=>standings(gateway(user,shard),user.profile.name))
+  return cache.read(user.profile.id+'.ranks.'+currentSeason(),policy(user),()=>standings(gateway(user,shard),user.profile.name))
 }
 async function publishRankings(user,shard,snapshot){
   const {rankings}=await import('./mcp-data.js')
@@ -406,6 +436,28 @@ export function stopMarket(){
   feed?.stop()
   feed=null
 }
+// Price reads by an MCP client and by the market sampler populate the same
+// per-account instrument archive. Do not persist transient order IDs.
+async function storeQuote(user,shard,slot,kind,type,data,time){
+  const parent=user.profile.id+'.'+shard,key=parent+'.quotes'
+  if(!slot?.data||auth!==user||cache.slots.get(key)!==slot)return
+  const days=preferences(parent).quotes
+  const row=slot.data.rows.find(r=>r.type===type)
+  if(!row)return
+  const changed=mergeDetail(row,kind,data,time,days)
+  slot.data={...slot.data,rows:slot.data.rows.map(r=>r===row?changed:r)}
+  if(days)await writeQuotes(parent,slot.data,days,changed).catch(()=>{slot.error='cacheError'})
+  else if(policy(user).persist)await snapshotStore(key,'put',slot.data).catch(()=>{slot.error='cacheError'})
+  return changed
+}
+export async function readChartPrice(user,shard,type,active){
+  const slot=cache.slots.get(user.profile.id+'.'+shard+'.quotes')
+  const data=await terminalRead(user,shard,'price',type,false,active)
+  if(!active())throw 'cancelled'
+  const changed=await storeQuote(user,shard,slot,'price',type,data,Date.now())
+  if(!changed)throw 'cancelled'
+  return changed
+}
 export function followMarket(user,shard,priority){
   if(user.demo||auth!==user)return
   const key=user.profile.id+'.'+shard+'.quotes'
@@ -425,16 +477,7 @@ export function followMarket(user,shard,priority){
       get:()=>valid()&&{data:slot.data,busy:!!slot.pending,ttl:(retention(user)||60)*60000},
       due:JSON.parse(stored(quotaKey)||'{}'),
       saveDue:d=>save(quotaKey,JSON.stringify(d)),
-      async commit(kind,type,data,time){
-        if(!valid())return
-        const parent=user.profile.id+'.'+shard,days=preferences(parent).quotes
-        const row=slot.data.rows.find(r=>r.type===type)
-        if(!row)return
-        const changed=mergeDetail(row,kind,data,time,days)
-        slot.data={...slot.data,rows:slot.data.rows.map(r=>r===row?changed:r)}
-        if(days)await writeQuotes(parent,slot.data,days,changed).catch(()=>{slot.error='cacheError'})
-        else if(policy(user).persist)await snapshotStore(key,'put',slot.data).catch(()=>{slot.error='cacheError'})
-      }
+      commit:(kind,type,data,time)=>storeQuote(user,shard,slot,kind,type,data,time)
     })
     feed={...runner,slot,shard}
   }

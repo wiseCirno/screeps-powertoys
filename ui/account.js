@@ -1,8 +1,6 @@
 // The leaderboard API is zero based, including the first player of a season.
-export async function standings(call,username){
-  const {seasons}=await call('seasons')
-  const season=seasons?.map(s=>s._id).filter(id=>/^\d{4}-\d{2}$/.test(id)).sort().at(-1)
-  if(!season)throw 'unavailable'
+export const currentSeason=()=>new Date().toISOString().slice(0,7)
+export async function standings(call,username,season=currentSeason()){
   const read=async mode=>{
     try{
       const data=await call('rank',{mode,season,username})

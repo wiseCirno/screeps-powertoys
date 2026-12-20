@@ -1,10 +1,9 @@
 import {addBadge} from './badge.js'
 import {point,world,nearest,unit} from './world.js'
 import {involvedRooms} from './data.js'
-import {$,put,num,stamp,links} from './common.js'
+import {$,put,num,stamp,roomButton} from './common.js'
 import {t} from './i18n.js'
-export function mount(shard,_date,_side,setPage){
-const {link,room}=links(shard)
+export function mount(_shard,_date,_side,setPage){
 const colors=['#653327','#89402e','#bd5130','#ec7138','#ffb45d']
 const size=12
 let data,results=[],page=0,focus,spots,lookup,mode='all',involved
@@ -16,7 +15,7 @@ function replay(parent,r,detail=false){
  // The elapsed time is relative to the snapshot. Link to the original event tick.
  const elapsed=data.tick-r.last
  const label=detail?t('replay')+' · T '+num(r.last):elapsed>0?num(elapsed)+' '+t('ago'):t('interval')
- const a=link(put(parent,'a',label,'replay'),r.room,r.last)
+ const a=roomButton(parent,r.room,r.last,label,'replay')
  a.setAttribute('aria-label',a.getAttribute('aria-label')+', '+label)
 }
 function drawMap(){
@@ -56,7 +55,7 @@ function show(r){
  }
  ctx.stroke()
  const head=put(target,'div',null,'title')
- put(head,'small','#'+String(r.rank).padStart(2,'0'));room(head,r.room)
+ put(head,'small','#'+String(r.rank).padStart(2,'0'));roomButton(head,r.room)
  put(head,'strong',num(r.damage))
  replay(target,r,true)
  for(const player of r.parts){
@@ -72,7 +71,7 @@ function rows(){
    const tr=put(list,'tr')
    tr.dataset.room=r.room
    put(tr,'td',String(r.rank).padStart(2,'0'),'position')
-   room(put(tr,'td'),r.room)
+   roomButton(put(tr,'td'),r.room)
    const user=put(tr,'td')
    const pick=put(user,'button',r.parts[0].name,'player')
    addBadge(pick,data.badges?.[r.parts[0].name])
@@ -85,7 +84,7 @@ function rows(){
    put(bar,'i').style.width=width+'%'
    replay(put(tr,'td'),r)
    tr.onclick=e=>{
-     if(e.target.closest('a'))return
+     if(e.target.closest('button[data-open-room]'))return
      show(r)
      if(matchMedia('(max-width:940px)').matches)$('focus').scrollIntoView({block:'nearest'})
    }
