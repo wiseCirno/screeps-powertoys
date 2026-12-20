@@ -35,22 +35,19 @@ pub fn startup(enabled: Option<bool>) -> Result<bool, String> {
     Err("unavailable".into())
 }
 
-// Tauri starts with a hidden window. Show directly in the taskbar without taking focus.
+// Wait until the UI is ready before restoring the hidden main window.
 #[tauri::command]
-pub fn show_minimized(window: tauri::Window) -> Result<(), String> {
+pub fn show_main(window: tauri::WebviewWindow, minimized: bool) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("invalid".into());
+    }
     #[cfg(windows)]
     {
-        use windows_sys::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_SHOWMINNOACTIVE};
-        let hwnd = window.hwnd().map_err(|_| "unavailable")?;
-        // SAFETY: the invoking Tauri window owns this handle for this synchronous call.
-        unsafe {
-            ShowWindow(hwnd.0, SW_SHOWMINNOACTIVE);
-        }
-        Ok(())
+        crate::placement::show(&window, minimized).map_err(|_| "unavailable".into())
     }
     #[cfg(not(windows))]
     window
         .show()
-        .and_then(|_| window.minimize())
+        .and_then(|_| if minimized { window.minimize() } else { Ok(()) })
         .map_err(|_| "unavailable".into())
 }

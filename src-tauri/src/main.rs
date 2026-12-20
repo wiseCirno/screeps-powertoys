@@ -6,6 +6,8 @@ mod docs;
 mod fonts;
 mod live;
 mod mcp;
+#[cfg(windows)]
+mod placement;
 mod replay;
 mod resize;
 mod scripts;
@@ -690,7 +692,7 @@ fn main() {
             diagnostics::diagnostics,
             diagnostics::diagnostics_sample,
             startup::startup,
-            startup::show_minimized,
+            startup::show_main,
             mcp::mcp_control,
             mcp::mcp_listen,
             fonts::installed_fonts,

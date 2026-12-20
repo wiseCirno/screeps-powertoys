@@ -84,7 +84,9 @@ pub fn test_notification(
 fn restore(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
-        let _ = window.unminimize();
+        if window.is_minimized().unwrap_or(false) {
+            let _ = window.unminimize();
+        }
         let _ = window.set_focus();
     }
 }
@@ -140,10 +142,12 @@ fn sample_toast() {
 
 pub fn close(window: &tauri::Window, event: &WindowEvent) {
     if let WindowEvent::CloseRequested { api, .. } = event {
-        if window.label() == "main"
-            && window.app_handle().tray_by_id(TRAY).is_some()
-            && window.hide().is_ok()
-        {
+        if window.label() != "main" {
+            return;
+        }
+        #[cfg(windows)]
+        crate::placement::save(window.app_handle());
+        if window.app_handle().tray_by_id(TRAY).is_some() && window.hide().is_ok() {
             api.prevent_close();
         }
     }
@@ -170,7 +174,11 @@ fn tray(app: &AppHandle, enabled: bool, open: &str, quit: &str) -> tauri::Result
     builder
         .on_menu_event(|app, event| match event.id.as_ref() {
             "restore" => restore(app),
-            "quit" => app.exit(0),
+            "quit" => {
+                #[cfg(windows)]
+                crate::placement::save(app);
+                app.exit(0)
+            }
             _ => (),
         })
         .on_tray_icon_event(|icon, event| {

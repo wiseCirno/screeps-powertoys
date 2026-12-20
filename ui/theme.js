@@ -13,7 +13,7 @@ export const palettes={
   }
 }
 export const modes=['system','light','dark']
-export const defaults={mode:'system',palette:'Default',scale:100,motion:true,custom:{}}
+export const defaults={mode:'system',palette:'Default',scale:100,motion:true,mapRendering:'standard',custom:{}}
 export function validColor(value){return /^#[0-9a-f]{6}$/i.test(value)}
 export function colors(theme,systemDark){
   const mode=theme.mode==='system'?(systemDark?'dark':'light'):theme.mode

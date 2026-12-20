@@ -16,6 +16,7 @@ import {Secondary} from './components/secondary.jsx'
 import {filterSettings} from './navigation.js'
 import {t,languages} from './i18n.js'
 import {defaults,palettes,modes,validColor} from './theme.js'
+import {renderModes} from './map-rendering.js'
 import {historyOptions,retentionDays} from './archive.js'
 import {lifetimes} from './snapshots.js'
 import {retention,configureCache,forgetViews,saveOptions,stored,save,desc,request} from './app.js'
@@ -59,6 +60,10 @@ function Appearance({theme,values,change,lang}){
       <FontPicker lang={lang} value={values.font} onChange={font=>tweak('font',font)}/>
     </Row>
     <Row name={t('size')}><Picker name={t('size')} items={Object.fromEntries([85,90,100,110,115,125].map(n=>[n,n+'%']))} value={theme.scale} onChange={n=>patch({scale:Number(n)})}/></Row>
+    <Row name={t('mapRendering')} hint={t('mapRenderingHint')}>
+      <Picker name={t('mapRendering')} items={Object.fromEntries(renderModes.map(mode=>[mode,t('render_'+mode)]))}
+        value={theme.mapRendering} onChange={mapRendering=>patch({mapRendering})}/>
+    </Row>
     <Row name={t('motion')} hint={t('motionHint')}><Switch aria-label={t('motion')} checked={theme.motion} onCheckedChange={motion=>patch({motion})}/></Row>
     <Button variant="ghost" className="resetBtn" onClick={()=>change(defaults)}><RotateCcw/>{t('reset')}</Button>
   </div>
@@ -149,7 +154,7 @@ function Diagnostics({lang}){
 const groups=[
   {key:'account',icon:CircleUserRound,fields:['remember','getToken','signout']},
   {key:'general',icon:Settings2,fields:['language','marketColor','workspace','shard','startup','startMinimized','tray','quickLimit','liftLimit','debugMode','preview']},
-  {key:'appearance',icon:Sun,fields:['mode','palette','font','size','motion','accent','bg','fg','personalize']},
+  {key:'appearance',icon:Sun,fields:['mode','palette','font','size','mapRendering',...renderModes.map(mode=>'render_'+mode),'motion','accent','bg','fg','personalize']},
   {key:'notifications',icon:Bell,fields:['notify','sendKey','chat','showSender','showPreview','testNotification']},
   {key:'localHistory',icon:Database,fields:['cacheTime','ledgerRetention','quoteRetention','cache']},
   {key:'diagnostics',icon:FileText,fields:['saveLogs','logRetention','logFiles','clearLog','diagnosticsHint']},

@@ -88,7 +88,19 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 [data-slot=select-item]{border-radius:6px;min-height:32px;white-space:normal;overflow-wrap:anywhere}
 .picker [data-slot=select-value]{min-width:0;line-height:1.45;overflow:visible;-webkit-line-clamp:unset;white-space:normal;text-align:left;overflow-wrap:anywhere}
 .preferences .picker[data-slot]{height:auto;min-height:34px;padding-block:6px}
-.menu[data-slot=select-content]{max-width:min(460px,var(--radix-select-content-available-width))}
+/* Radix positions portals and measures available space in viewport pixels.
+   Undo app zoom for the wrapper, then scale the visible contents just once. */
+[data-radix-popper-content-wrapper]{zoom:calc(1 / var(--ui-zoom))}
+[data-radix-popper-content-wrapper]>*{zoom:var(--ui-zoom)}
+.menu[data-slot=select-content]{
+  min-width:min(460px,max(8rem,var(--radix-select-trigger-width) / var(--ui-zoom)),var(--radix-select-content-available-width) / var(--ui-zoom));
+  max-width:min(460px,var(--radix-select-content-available-width) / var(--ui-zoom));
+  max-height:calc(var(--radix-select-content-available-height) / var(--ui-zoom) - 4px)
+}
+.menu [data-radix-select-viewport]{
+  min-width:0;
+  height:calc(var(--radix-select-trigger-height) / var(--ui-zoom))
+}
 [data-slot=switch][data-state=unchecked]{background:var(--edge)}
 [data-slot=switch-thumb]{background:white;box-shadow:0 1px 4px #0003}
 .iconBtn{color:var(--muted);border-radius:7px}
@@ -211,11 +223,8 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .identityName{min-width:0;flex:1}
 .userInfo svg:last-child{flex:none;color:var(--muted)}
 .railBottom p[role=alert]{font-size:12px;color:var(--error)}
-/* Radix measures the trigger in viewport pixels. Keep positioning unscaled
-   and apply the app zoom only to the menu's contents. */
-[data-radix-popper-content-wrapper]:has(>.accountMenu){zoom:calc(1 / var(--ui-zoom))}
 .accountMenu{
-  zoom:var(--ui-zoom);width:calc(var(--radix-dropdown-menu-trigger-width) / var(--ui-zoom));
+  width:calc(var(--radix-dropdown-menu-trigger-width) / var(--ui-zoom));
   background:var(--raised);color:var(--nav-fg);border:1px solid var(--line);border-radius:12px;
   box-shadow:0 3px 12px #0002;padding:5px;z-index:80;user-select:none;transform-origin:var(--radix-dropdown-menu-content-transform-origin)
 }
@@ -298,13 +307,24 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .fontName span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .fontName svg:last-child{margin-left:auto;color:var(--muted)}
 .fontMenu,.calendarMenu{padding:0;border-radius:12px}
-.calendarMenu{width:auto}
+.calendarMenu{
+  --calendar-space:calc(var(--radix-popover-content-available-height) / var(--ui-zoom));
+  width:auto;max-height:var(--calendar-space);overflow:auto;overscroll-behavior:contain
+}
+/* Keep the month and up to six rows in view on short tablet screens. */
+.calendarMenu [data-slot=calendar]{
+  --cell-size:clamp(26px,calc((var(--calendar-space) - 54px) / 7),32px);
+  --calendar-gap:clamp(2px,calc((var(--calendar-space) - 276px) / 7),8px);
+  padding-block:calc(var(--calendar-gap) + 4px)
+}
+.calendarMenu .rdp-month{gap:calc(2 * var(--calendar-gap))}
+.calendarMenu .rdp-week{margin-top:var(--calendar-gap)}
 .calendarMenu button{border-color:transparent}
 .calendarMenu button:hover:enabled{background:var(--hover);color:var(--fg)}
 .fontMenu{width:min(344px,90vw);font:14px system-ui;overflow:hidden}
 .fontMenu [data-slot=command-input]{outline:none}
 .fontMenu [data-slot=command-input-wrapper]{height:42px}
-.fontMenu [data-slot=command-list]{padding:5px;max-height:clamp(100px,calc(var(--radix-popover-content-available-height) - 54px),320px);overscroll-behavior-y:contain}
+.fontMenu [data-slot=command-list]{padding:5px;max-height:clamp(100px,calc(var(--radix-popover-content-available-height) / var(--ui-zoom) - 54px),320px);overscroll-behavior-y:contain}
 .fontMenu [data-slot=command-item]{min-height:34px;padding:6px 9px;gap:8px;border-radius:7px;cursor:pointer}
 .fontMenu [data-slot=command-item] small{display:block;color:var(--muted);font-size:11px}
 .fontFailure{padding:6px 10px;font-size:12px;color:var(--muted)}

@@ -1,4 +1,5 @@
 import {badgeIcon} from './badge.js'
+import {worldPixelRatio} from './map-rendering.js'
 import {bounds,locationOf,regions,regionRooms,roomAt,showLayout} from './world.js'
 import {minerals,connections,exampleStat,layerData,layoutPixels,sectorValues} from './world-layers.js'
 
@@ -242,8 +243,8 @@ export function createTiles({demo,paint,report,read,sectors=new Map()}){
   }
 }
 
-export function paintWorld(canvas,size,world,view,tiles,hover,mode='owners'){
-  const {w,h}=size,{x,y,scale}=view,d=Math.min(2,devicePixelRatio||1)
+export function paintWorld(canvas,size,world,view,tiles,hover,mode='owners',rendering){
+  const {w,h}=size,{x,y,scale}=view,d=worldPixelRatio(rendering,devicePixelRatio||1)
   if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
     canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)
   }

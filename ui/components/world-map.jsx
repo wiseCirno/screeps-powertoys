@@ -1,4 +1,5 @@
-import {useLayoutEffect,useMemo,useRef,useState} from 'react'
+import {useContext,useLayoutEffect,useMemo,useRef,useState} from 'react'
+import {MapRendering} from '../map-rendering.js'
 import {LocateFixed,Minus,Plus,RefreshCw,Layers} from 'lucide-react'
 import {IconButton,Picker} from './controls.jsx'
 import {t} from '../i18n.js'
@@ -21,6 +22,7 @@ function Readout({cell,shard,cursor,mode,value}){
   </div>
 }
 export function WorldMap({world,rooms,shard,account,onOpen,hidden}){
+  const rendering=useContext(MapRendering)
   const demo=account.demo
   // Preserve static terrain on return from a room, but never across logins, shards or world snapshots.
   const sectors=useMemo(()=>new Map(),[account,shard,world])
@@ -39,7 +41,7 @@ export function WorldMap({world,rooms,shard,account,onOpen,hidden}){
       if(!raf)raf=requestAnimationFrame(()=>{
         raf=0
         const start=performance.now()
-        paintWorld(surface,size,world,view,tiles,hover,layer.current)
+        paintWorld(surface,size,world,view,tiles,hover,layer.current,rendering)
         mapDraw(performance.now()-start)
         inspect(tiles.info(hover))
       })
@@ -102,7 +104,7 @@ export function WorldMap({world,rooms,shard,account,onOpen,hidden}){
       clearInterval(poll);clearTimeout(streamTimer)
       gestures.dispose();observer.disconnect();tiles.dispose();clearTimeout(timer);cancelAnimationFrame(raf)
     }
-  },[account,world,rooms,shard,demo,first,onOpen,hidden,sectors])
+  },[account,world,rooms,shard,demo,first,onOpen,hidden,sectors,rendering])
   useLayoutEffect(()=>{
     layer.current=mode
     inspect(undefined)

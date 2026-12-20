@@ -1,7 +1,8 @@
 import bundle from '@screeps/renderer'
 import '@screeps/renderer-metadata'
 import {syncUniforms} from '../node_modules/@pixi/unsafe-eval/lib/syncUniforms.mjs'
-import {roomCrop,roomResolution} from './map-camera.js'
+import {roomCrop} from './map-camera.js'
+import {roomGraphics} from './map-rendering.js'
 import {badgeIcon} from './badge.js'
 import {visibleObjects,roomAnimationTime} from './live-data.js'
 
@@ -31,10 +32,9 @@ const config={
   BADGE_URL:'',metadata,lighting:'disabled',userOwnerColor:true,userFlagColor:true
 }
 
-export async function startRoom(host,terrain,player){
+export async function startRoom(host,terrain,player,rendering){
   const viewport=host.closest('.roomWindow')?.getBoundingClientRect()
-  const size=viewport?roomResolution(Math.max(viewport.width,viewport.height),window.devicePixelRatio||1):600
-  const terrainSize=Math.min(2048,Math.max(1536,size))
+  const {size,terrainSize,fps}=roomGraphics(rendering,viewport,window.devicePixelRatio||1)
   const worldConfigs={...config,RENDER_SIZE:{width:terrainSize,height:terrainSize},gameData:{player,showMyNames:{},showEnemyNames:{},showFlagsNames:false,showCreepSpeech:false,swampTexture:'static'}}
   const missing=Object.fromEntries(Object.entries(resourceMap).filter(([key])=>!pixi.Assets.cache.has(key)))
   const game=new Renderer({size:{width:size,height:size},resourceMap:missing,worldConfigs,backgroundColor:0x171717,autoStart:false})
@@ -45,7 +45,7 @@ export async function startRoom(host,terrain,player){
     // slow down too. Keep rendering and the network on their original clocks.
     const speed=.65
     const ticker=game.app.ticker
-    ticker.maxFPS=30
+    ticker.maxFPS=fps
     ticker.add(()=>game.actionManager.update(ticker.elapsedMS/1000*speed))
     const ground=[]
     for(let i=0;i<2500;i++)if(+terrain[i])ground.push({x:i%50,y:Math.floor(i/50),type:(+terrain[i]&1)?'wall':'swamp'})
@@ -76,7 +76,7 @@ export async function startRoom(host,terrain,player){
         const next=roomCrop(layout,crop)
         if(next===crop)return
         // Swap the texture and its placement in the same paint. Waiting for
-        // the 30 Hz animation ticker here makes the board jump during a drag.
+        // the animation ticker here makes the board jump during a drag.
         const {x,y,width}=next
         game.zoomLevel=size/width/5000
         stage.position.set(-x*size/width,-y*size/width)

@@ -1,4 +1,5 @@
-import {Fragment,useImperativeHandle,useLayoutEffect,useMemo,useEffect,useRef,useState} from 'react'
+import {Fragment,useContext,useImperativeHandle,useLayoutEffect,useMemo,useEffect,useRef,useState} from 'react'
+import {MapRendering} from '../map-rendering.js'
 import {Pause,Play,RefreshCw,History,Minus,Plus,Radio,StepBack,StepForward} from 'lucide-react'
 import {Button} from './ui/button'
 import {IconButton} from './controls.jsx'
@@ -15,6 +16,7 @@ import {num} from '../common.js'
 import {t} from '../i18n.js'
 
 function MapCanvas({room,frame,player,frozen=false,preview=false,active=true,viewer,camera,selection}){
+  const rendering=useContext(MapRendering)
   const host=useRef(null),engine=useRef(null),latest=useRef()
   const [status,set]=useState('loading'),[attempt,retry]=useState(0)
   latest.current={frame,frozen,selection}
@@ -26,7 +28,7 @@ function MapCanvas({room,frame,player,frozen=false,preview=false,active=true,vie
     layer.className='roomLayer'
     host.current.appendChild(layer)
     set('loading')
-    import('../official-room.js').then(module=>disposed?null:module.startRoom(layer,room.terrain,player)).then(view=>{
+    import('../official-room.js').then(module=>disposed?null:module.startRoom(layer,room.terrain,player,rendering)).then(view=>{
       if(disposed)return view?.dispose()
       engine.current=view
       if(viewer)viewer.current=view
@@ -42,7 +44,7 @@ function MapCanvas({room,frame,player,frozen=false,preview=false,active=true,vie
       engine.current=null
       layer.remove()
     }
-  },[room.terrain,player,ready,attempt,viewer,camera])
+  },[room.terrain,player,ready,attempt,viewer,camera,rendering])
   useEffect(()=>{
     if(!ready||!engine.current)return
     try{engine.current.draw(frame,frozen)}catch{set('failed')}

@@ -4,9 +4,36 @@ import {locationOf,roomAt,focusRoom,pickRoom,limitView,zoomAt,adjacentRooms,worl
 import {advanceRoom,replayFrames,roomAnimationTime,liveObjects} from '../ui/live-data.js'
 import {bindCamera,interpolate,limitRoom,project,roomCenter,roomCrop,roomResolution,roomLayout,roomViewport,zoomAround} from '../ui/map-camera.js'
 import {tileAt} from '../ui/room-grid.js'
+import {renderModes,roomGraphics,worldPixelRatio} from '../ui/map-rendering.js'
+import {defaults} from '../ui/theme.js'
 import {badgeIcon} from '../ui/badge.js'
 
 const map={width:160,height:100},size={w:1260,h:800},middle={x:630,y:400}
+
+test('standard preserves the original room and world budgets, including old settings',()=>{
+  assert.equal(defaults.mapRendering,'standard')
+  for(const mode of ['standard',undefined,'unknown']){
+    assert.deepEqual(roomGraphics(mode,null,1.5),{size:600,terrainSize:1536,fps:30})
+    assert.deepEqual(roomGraphics(mode,{width:900,height:1200},1.5),{size:1920,terrainSize:1920,fps:30})
+    assert.equal(worldPixelRatio(mode,3),2)
+  }
+})
+
+test('map presets bound the preview, room and world buffers independently of zoom',()=>{
+  const preview=renderModes.map(mode=>roomGraphics(mode,null,2))
+  assert.deepEqual(preview.map(p=>p.size),[320,600,896])
+  assert.deepEqual(preview.map(p=>p.fps),[15,30,30])
+  for(const dpr of [1,1.25,1.5,2,3]){
+    const ratios=renderModes.map(mode=>worldPixelRatio(mode,dpr))
+    assert.ok(ratios[0]<=1&&ratios[0]<ratios[1]&&ratios[1]<ratios[2]&&ratios[2]<=2.5)
+    for(const width of [640,1280,1920,3840]){
+      const [fast,normal,high]=renderModes.map(mode=>roomGraphics(mode,{width,height:658},dpr))
+      assert.ok(fast.size>=768&&fast.size<=1280&&fast.fps===20)
+      assert.ok(fast.size<normal.size&&normal.size<high.size&&high.size<=3072)
+      assert.ok(fast.terrainSize<normal.terrainSize&&normal.terrainSize<high.terrainSize)
+    }
+  }
+})
 
 test('world coordinates and picks agree across all four quadrants and both zero axes',()=>{
   assert.deepEqual(locationOf('W0N0'),{x:-1,y:-1})

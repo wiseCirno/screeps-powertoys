@@ -67,6 +67,10 @@ Ctrl+1 through Ctrl+9 open Overview, Quotes, Transfer, Personal data, PvP rankin
 
 With a touchscreen, drag the title bar to move a window. Drag an edge or corner to resize it. Use the window controls to minimize, maximize or restore.
 
+Windows remembers the last normal window size, position and maximized state when you close PowerToys. **Start minimized** still takes priority. Restore from the taskbar to return to the saved view.
+
+In **Settings → Appearance → Map rendering**, choose **Performance** for integrated graphics, **Standard** for the original settings (default) or **Quality** for sharper details. Performance reduces the resolution of the world map and room views, and caps animations at 15 FPS in Overview and 20 FPS in rooms. Live updates and replay timing stay the same.
+
 **Close to system tray** is off by default. Turn it on in Settings → General to hide the window on close. Click the tray icon to restore the window or right-click and choose **Quit** to end the session.
 
 **New message notifications** are on by default. The native process checks every 30 seconds while signed in, including in the tray. The first check sets a baseline. In **Settings → Messages & notifications**, choose whether new unread messages show the sender, a short text preview, both or neither. Both details are hidden by default. Windows may retain previews in the notification center or show them on the lock screen. **Test notification** uses a local sample. Use the MSI installer for Windows notifications.

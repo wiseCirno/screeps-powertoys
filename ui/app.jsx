@@ -23,6 +23,7 @@ import {Board} from './components/boards.jsx'
 import {stopMarket,shardNames,forgetViews,clearAccount,request,desc,stored,save} from './app.js'
 import {languages,t,setLocale} from './i18n.js'
 import {modes,defaults,colors,paint,palettes} from './theme.js'
+import {MapRendering,renderModes} from './map-rendering.js'
 import '@fontsource-variable/dm-sans'
 import './app.css'
 import './board.css'
@@ -45,7 +46,10 @@ const preset=()=>{
     const p=JSON.parse(stored('style2'))
     if(p?.palette==='Atlas')p.palette='Mint'
     if(p?.palette==='Codex')p.palette='Default'
-    if(p&&modes.includes(p.mode)&&Object.hasOwn(palettes,p.palette))return p
+    if(p&&modes.includes(p.mode)&&Object.hasOwn(palettes,p.palette)){
+      if(!renderModes.includes(p.mapRendering))p.mapRendering=defaults.mapRendering
+      return p
+    }
   }catch{}
   return {...defaults,mode:modes.includes(stored('theme'))?stored('theme'):'system',
     scale:Number(stored('scale')||100),custom:stored('font')?{dark:{font:stored('font')},light:{font:stored('font')}}:{}}
@@ -212,8 +216,7 @@ function PowerToys(){
     const listener=e=>setDark(e.matches)
     system.addEventListener('change',listener)
     if(desktop)requestAnimationFrame(()=>{
-      if(stored('startMinimized')==='on')request('show_minimized').catch(()=>desktop.show())
-      else desktop.show()
+      request('show_main',{minimized:stored('startMinimized')==='on'}).catch(()=>desktop.show())
     })
     return ()=>system.removeEventListener('change',listener)
   },[])
@@ -316,6 +319,7 @@ function PowerToys(){
     <Frame release={updates.release} lang={lang} setLang={langChanged} scale={theme.scale} account={user} sidebar={sidebar} disabled={!!busy} history={history} go={go}/>
     {failedURL&&<div className="linkError" role="alert"><AlertCircle size={16}/><span>{t('browser')}<br/><code>{failedURL}</code></span><IconButton icon={X} label={t('close')} onClick={()=>linkError('')}/></div>}
     {user?.session&&remembered&&<Suspense fallback={null}><McpBridge key={user.session+shard} user={user} shard={shard}/></Suspense>}
+    <MapRendering.Provider value={theme.mapRendering}>
     <Suspense fallback={null}><div className="deck" data-collapsed={sidebar.collapsed||undefined} data-peek={sidebar.peek||undefined} data-return={returning||undefined}>
       {!user?<div className="loginShell" inert={!!settings}><Connect debug={options.debug} onSettings={()=>go('settings')} begin={begin} wait={busy} error={error} previous={previous} onRestore={()=>begin({restore:true})} onForget={()=>forget().catch(err=>fail(String(err)))}/></div>:
       <div className="shell dashboard" inert={secondary}>
@@ -346,6 +350,7 @@ function PowerToys(){
         lang={lang} setLang={langChanged} onLogout={forget} remembered={remembered}
         updates={updates} setRemembered={setRemember} connecting={!!busy}/>}
     </div></Suspense>
+    </MapRendering.Provider>
   </>
 }
 const root=createRoot(document.getElementById('root'))

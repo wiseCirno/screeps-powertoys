@@ -129,6 +129,11 @@ fontSearch|Search fonts|搜索字体名称|Найти шрифт|フォントを
 noFonts|No matching fonts|未找到匹配的字体|Шрифты не найдены|該当するフォントがありません|未找到匹配的字型|Aucune police trouvée|일치하는 글꼴 없음|Sin coincidencias
 fontError|Could not load the font list.|无法读取字体列表。|Не удалось загрузить шрифты.|フォント一覧を取得できませんでした。|無法讀取字型列表。|Liste des polices indisponible.|글꼴 목록을 불러올 수 없습니다.|No se pudo cargar la lista de fuentes.
 size|Text scale|界面缩放|Масштаб|表示倍率|介面縮放|Taille du texte|텍스트 배율|Escala de texto
+mapRendering|Map rendering|地图渲染|Отрисовка карты|マップ描画|地圖渲染|Rendu de la carte|지도 렌더링|Renderizado del mapa
+render_performance|Performance|性能|Производительность|パフォーマンス|效能|Performances|성능|Rendimiento
+render_standard|Standard|标准|Стандарт|標準|標準|Standard|표준|Estándar
+render_quality|Quality|质量|Качество|画質|品質|Qualité|품질|Calidad
+mapRenderingHint|Performance reduces GPU load in rooms and on the world map. Quality draws finer detail.|性能模式降低房间预览和世界地图的显卡负载，质量模式让地图细节更清晰。|Режим производительности снижает нагрузку на видеокарту в комнатах и на карте мира. Режим качества улучшает детализацию.|パフォーマンス優先でルームとワールドマップの GPU 負荷を抑え、画質優先で細部を鮮明に表示します。|效能模式可降低房間預覽和世界地圖的顯示卡負載，品質模式讓地圖細節更清晰。|Le mode Performances allège la charge du GPU pour les salles et la carte du monde. Le mode Qualité affine les détails.|성능 모드는 방과 세계 지도의 GPU 부하를 줄이고, 품질 모드는 세부 묘사를 선명하게 합니다.|El modo Rendimiento reduce la carga de la GPU en las salas y el mapa mundial. El modo Calidad mejora el detalle.
 defaultShard|Automatically select the first shard with an owned room, or choose a shard.|自动选择第一个拥有主房的分片，也可手动指定。|Автоматически выбрать первый шард с владениями или указать вручную.|所有部屋のある最初のシャードを自動選択、または手動で指定します。|自動選用第一個擁有主房的分片，或手動指定。|Sélection automatique du premier shard avec une salle contrôlée ou choix manuel.|소유한 방이 있는 첫 샤드를 자동 선택하거나 직접 지정합니다.|Elige automáticamente el primer shard con una sala propia o selecciona uno.
 autoShard|Automatic|自动|Авто|自動|自動|Automatique|자동|Automático
 shard|Shard|分片|Шард|シャード|分片|Shard|샤드|Shard
