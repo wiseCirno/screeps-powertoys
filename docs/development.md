@@ -6,6 +6,8 @@
 
 Install [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/), stable Rust, and Node.js 22.14+ with npm. Vite bundles the React shell, local dashboard modules, fonts and Tailwind CSS. Use `npm run web` for browser-only sample data. Native sign-in requires the desktop build.
 
+Run `npm ci` before Cargo. The desktop build embeds the [Screeps room processor](https://github.com/screeps/engine) with an in-memory driver. The first Rust build downloads the matching rusty_v8 library. The browser demo uses a sample-only worker. Desktop simulations use a separate instance of the executable with a V8 context and no native bindings. To verify cancellation, stale requests and tick timeouts after a release build, run `cargo test --release --locked --manifest-path src-tauri/Cargo.toml simulation::tests::worker_lifecycle -- --ignored`. This check uses synthetic data.
+
 ```sh
 npm ci
 npm test
@@ -19,6 +21,16 @@ Windows builds appear in `src-tauri/target/release` and `bundle/msi`. Only the o
 The ignored Windows test `sample_toast` requests one local notification with a synthetic sender. Windows controls its visibility.
 
 ### Checking a local MCP client
+
+The opt-in test `private_invasion_stdio` requires a release build and a remembered account authorized for local testing. It runs the built stdio executable against a temporary pipe with a test channel in place of the webview. It reads one owned room, the active branch and Memory, then compares the default quad against active and basic defense and tries a custom duo. It also checks rejection of an invalid snapshot ID. The test does not enable sharing in your profile. Keep its aggregate battle results private.
+
+```powershell
+$env:SPT_TEST_SHARD = 'shard0'
+$env:SPT_TEST_ROOM = 'W1N1'
+cargo test --release --locked --manifest-path src-tauri/Cargo.toml mcp::tests::private_invasion_stdio -- --ignored
+```
+
+Replace the sample room and shard with ones you control before running the test.
 
 The Rust suite uses synthetic snapshots and a real Windows pipe. For a read-only smoke test on an authorized profile, start the same desktop build, keep the shared shard open and wait for the first sync. Copy the EXE path and data directory from the MCP settings. The following example uses a local release build.
 

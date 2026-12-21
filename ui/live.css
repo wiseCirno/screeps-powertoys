@@ -23,6 +23,7 @@
 .roomPlane .roomViewport{box-shadow:0 4px 18px #0002}
 .roomNavigator .roomViewport{position:relative;overflow:hidden;cursor:default}
 .roomNavigator canvas{cursor:default!important}
+.attackRange{position:absolute;pointer-events:none;background:color-mix(in srgb,currentColor 12%,transparent);outline:var(--pixel,1px) solid color-mix(in srgb,currentColor 75%,transparent);outline-offset:calc(-1 * var(--pixel,1px))}
 .hoverTile{position:absolute;inset:0 auto auto 0;width:2%;height:2%;background:#fff2;pointer-events:none}
 .roomViewport:has(.roomStage:not([data-engine=ready])) .hoverTile{display:none}
 @media(forced-colors:active){.hoverTile{outline:1px solid Highlight;outline-offset:-1px}}

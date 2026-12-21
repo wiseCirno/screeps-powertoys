@@ -96,7 +96,7 @@ test('examples without upstream markup preserve exact source when tokenized',()=
 
 test('trade desk is a secondary view, transfer follows Market in the sidebar',()=>{
   assert.deepEqual(pages,['overview','roomsWorld','quotes','terminal','chat','docs','mcp','console'])
-  assert.deepEqual(worldPages,['roomsWorld','conflicts','territories'])
+  assert.deepEqual(worldPages,['roomsWorld','conflicts','territories','invasion'])
   assert.deepEqual(marketPages,['quotes','market'])
   const board=navigate(initialView,'quotes')
   const trading=navigate(board,{asset:'GH2O'})

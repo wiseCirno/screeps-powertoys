@@ -40,7 +40,7 @@ txConfirmed|Matched a game record|已核对游戏记录|Запись найде�
 txFilled|Transferred|实际数量|Объём|実際の数量|實際數量|Quantité réelle|실제 수량|Cantidad real
 txAccepted|Command accepted. Check the game before repeating.|指令已受理，结果尚未核实。请先在游戏中核对，避免重复操作。|Команда принята. Перед повтором проверьте игру.|指令は受理されました。再実行前にゲームで確認してください。|指令已受理，結果尚未核實。請先在遊戲中核對，避免重複操作。|Commande acceptée. Vérifiez dans le jeu avant de réessayer.|명령 접수됨. 반복 전에 게임을 확인하세요.|Comando aceptado. Comprueba el juego antes de repetir.
 txUnknown|Result unknown. Check the game before repeating.|暂时无法确认结果。请先在游戏中核对，避免重复提交。|Результат неизвестен. Проверьте игру перед повтором.|結果は不明です。再実行前にゲームで確認してください。|暫時無法確認結果。請先在遊戲中核對，避免重複提交。|Résultat inconnu. Vérifiez le jeu avant de réessayer.|결과 불명. 다시 시도하기 전에 게임을 확인하세요.|Resultado desconocido. Verifica el juego antes de repetir.
-txCheck|Check routes|检查连通性|Проверить связь|接続を確認|檢查連通性|Vérifier les liaisons|연결 확인|Comprobar rutas
+txCheck|Checking routes…|正在检查连通性…|Проверка связи…|接続を確認中…|正在檢查連通性…|Vérification des liaisons…|연결 확인 중…|Comprobando rutas…
 txReachable|Connected|已连通|Есть связь|接続可能|已連通|Connectés|연결됨|Conectados
 txCheckHint|Read-only console check for one tick. Unmarked rooms are unchecked.|通过控制台只读查询，结果仅代表检测时的 tick。无标记表示未检测。|Запрос в консоли только для чтения на один тик. Без отметки — не проверено.|コンソールで読み取り専用の確認を行います。結果はその tick のみ有効で、無印は未確認です。|透過主控台唯讀查詢，結果僅代表檢測時的 tick。無標記表示未檢測。|Lecture seule via la console pour un tick. Les salles sans icône ne sont pas vérifiées.|콘솔 읽기 전용 조회입니다. 결과는 해당 틱에만 유효하며 표시가 없으면 미확인입니다.|Consulta de solo lectura en la consola para un tick. Las salas sin icono no se han comprobado.
 txCheckFailed|No route result. Check console access and try again.|未收到连通性结果，请检查控制台权限后重试。|Нет ответа. Проверьте доступ к консоли.|結果がありません。コンソール権限を確認してください。|未收到連通性結果，請檢查主控台權限後重試。|Aucun résultat. Vérifiez les droits de la console.|응답이 없습니다. 콘솔 권한을 확인하세요.|Sin respuesta. Comprueba los permisos de la consola.
@@ -130,6 +130,18 @@ noFonts|No matching fonts|未找到匹配的字体|Шрифты не найде�
 fontError|Could not load the font list.|无法读取字体列表。|Не удалось загрузить шрифты.|フォント一覧を取得できませんでした。|無法讀取字型列表。|Liste des polices indisponible.|글꼴 목록을 불러올 수 없습니다.|No se pudo cargar la lista de fuentes.
 size|Text scale|界面缩放|Масштаб|表示倍率|介面縮放|Taille du texte|텍스트 배율|Escala de texto
 mapRendering|Map rendering|地图渲染|Отрисовка карты|マップ描画|地圖渲染|Rendu de la carte|지도 렌더링|Renderizado del mapa
+mapCache|Map cache|地图缓存|Кэш карты|マップキャッシュ|地圖快取|Cache de la carte|지도 캐시|Caché del mapa
+mapLifetime|Cache lifetime|缓存有效期|Срок действия кэша|キャッシュの有効期間|快取有效期|Durée de validité du cache|캐시 유효 기간|Duración de la caché
+mapCacheHint|Reuse map data on this device. Force refresh on the world map invalidates the current shard and reloads nearby sectors first.|在本机复用已加载的地图数据。点击世界地图的强制刷新按钮，当前分片的缓存会失效，优先更新视野附近的区块。|Карта хранится на этом устройстве. Принудительное обновление сбрасывает кэш текущего шарда и сначала загружает ближайшие секторы.|この端末で地図データを再利用します。ワールドマップの強制更新で現在のシャードのキャッシュを無効にし、周辺のセクターから読み込みます。|在本機重用已載入的地圖資料。在世界地圖強制重新整理會使目前分片的快取失效，優先更新視野附近的區塊。|Réutilisez les données sur cet appareil. L’actualisation forcée invalide le cache du shard actuel et recharge les secteurs proches en premier.|이 기기에서 지도 데이터를 재사용합니다. 강제 새로 고침 시 현재 샤드의 캐시를 무효화하고 주변 구역부터 불러옵니다.|Reutiliza datos en este dispositivo. La actualización forzada invalida la caché del shard actual y carga primero los sectores cercanos.
+cacheTerrain|Sector terrain|区块地形|Рельеф секторов|セクターの地形|區塊地形|Terrain des secteurs|구역 지형|Terreno de los sectores
+cacheMinerals|Minerals and sources|矿点与能量源|Минералы и источники|鉱床とエネルギー源|礦點與能量源|Minéraux et sources|광물과 에너지원|Minerales y fuentes
+cacheBuildings|Player structures|玩家建筑|Постройки игроков|プレイヤーの建造物|玩家建築|Structures des joueurs|플레이어 건물|Estructuras de jugadores
+cacheBuildingsHint|Only identified structures are cached. Live data takes priority.|仅缓存能确认类型的建筑。收到实时布局后，地图会优先显示最新数据。|Сохраняются только распознанные постройки. Приоритет у данных в реальном времени.|識別できた建造物のみ保存します。ライブデータを優先して表示します。|只快取可確認類型的建築。收到即時佈局後優先顯示最新資料。|Seules les structures identifiées sont conservées. Les données en direct sont prioritaires.|식별된 건물만 저장합니다. 실시간 정보가 우선 표시됩니다.|Solo se guardan estructuras identificadas. Los datos en vivo tienen prioridad.
+cacheStrongholds|NPC strongholds|NPC 堡垒|Крепости NPC|NPC の要塞|NPC 堡壘|Forteresses PNJ|NPC 요새|Fortalezas de PNJ
+cacheCreeps|Player creeps|玩家 Creep|Крипы игроков|プレイヤーのクリープ|玩家 Creep|Creeps des joueurs|플레이어 크립|Creeps de jugadores
+cacheLiveHint|Visible rooms use live positions at 45% zoom or higher. Moving units are never saved to disk.|地图放大到 45% 后，视野内的单位位置随实时数据更新，移动单位不会写入本地缓存。|При масштабе от 45 % позиции в видимых комнатах обновляются в реальном времени. Подвижные юниты не сохраняются на диск.|倍率 45% 以上で表示中のルームの位置をライブ更新します。移動ユニットは保存しません。|地圖放大至 45% 後，視野內的單位位置即時更新，移動單位不會寫入本機快取。|Dès 45 % de zoom, les positions sont actualisées en direct dans les salles visibles. Les unités mobiles ne sont pas enregistrées.|확대율 45% 이상에서 보이는 방의 위치가 실시간 갱신됩니다. 이동 유닛은 저장하지 않습니다.|A partir del 45 % de zoom, las posiciones se actualizan en vivo en las salas visibles. Las unidades móviles no se guardan.
+everyTick|Every tick|每回合更新|Каждый тик|毎ティック|每回合更新|À chaque tick|매 틱|Cada tick
+forceMap|Force refresh map|强制刷新地图|Обновить карту принудительно|マップを強制更新|強制重新整理地圖|Forcer l’actualisation de la carte|지도 강제 새로 고침|Forzar actualización del mapa
 render_performance|Performance|性能|Производительность|パフォーマンス|效能|Performances|성능|Rendimiento
 render_standard|Standard|标准|Стандарт|標準|標準|Standard|표준|Estándar
 render_quality|Quality|质量|Качество|画質|品質|Qualité|품질|Calidad
@@ -393,7 +405,7 @@ mcpTools|Available tools|可用工具|Инструменты|利用可能なツ�
 mcpHint|Share this shard’s overview, rankings and API reference. The latest snapshots remain available when the app closes.|向本机智能体共享当前分片的概览、排行榜和 API 文档。应用退出后仍可读取最近的快照。|Сводка, рейтинги и справочник доступны и после закрытия приложения.|概要、ランキング、API の最新のスナップショットは終了後も利用できます。|分享目前分片的概覽、排行榜及 API 文件。關閉應用程式後仍可讀取快照。|Partagez le bilan, les classements et la documentation. Les instantanés restent accessibles après fermeture.|개요, 순위 및 API 문서를 공유합니다. 앱을 닫아도 스냅샷은 유지됩니다.|Comparte el resumen, las clasificaciones y la API. Las capturas siguen disponibles al cerrar la aplicación.
 mcpPrivacy|Disabling sharing or signing out revokes access and clears MCP snapshots.|关闭共享或退出登录后将撤销访问权限并清除 MCP 快照。|Выход или отключение доступа удаляет снимки MCP.|ログアウトまたは共有停止でアクセス権と保存データを削除します。|停止分享或登出時會撤銷存取權並清除 MCP 快照。|La déconnexion ou l’arrêt du partage efface les instantanés MCP et révoque l’accès.|로그아웃하거나 공유를 끄면 MCP 스냅샷과 접근 권한이 삭제됩니다.|Al salir o desactivar el acceso se borran las capturas de MCP.
 mcpDesktop|Desktop tools|桌面工具|Инструменты приложения|デスクトップツール|桌面工具|Outils de bureau|데스크톱 도구|Herramientas de escritorio
-mcpLiveHint|While the app is open, local clients can read holdings, trades and private messages. Each transfer, order or message requires your approval here.|应用运行时允许本机客户端读取库存、账单和私信。转账、交易和发送私信均须在应用内逐笔确认。|Пока приложение открыто, клиенты могут читать запасы, сделки и личные сообщения. Отправка и сделки требуют подтверждения.|起動中は在庫、取引、私信の読み取りを許可します。送信と注文には毎回確認が必要です。|程式執行期間允許本機用戶端讀取庫存、帳單和私訊。轉帳、交易和傳送私訊都須逐筆確認。|Les clients locaux peuvent lire les stocks, transactions et messages privés lorsque l’application est ouverte. Chaque envoi ou ordre nécessite votre accord.|앱 실행 중 로컬 클라이언트에 재고, 거래 내역 및 쪽지 읽기를 허용합니다. 전송과 주문은 매번 승인이 필요합니다.|Con la aplicación abierta, los clientes locales pueden leer el inventario, las operaciones y los mensajes privados. Cada envío y orden requiere aprobación.
+mcpLiveHint|While the app is open, local clients can read holdings, trades and private messages and simulate invasions locally with your active script. Each transfer, order or message requires approval here.|应用运行时，本机客户端可读取库存、账单和私信，也可用实服脚本在本地模拟入侵。转账、交易和发送私信均须在应用内逐笔确认。|Пока приложение открыто, клиенты могут читать запасы, сделки и личные сообщения и моделировать вторжения локально с вашим скриптом. Отправка и сделки требуют подтверждения.|起動中は在庫、取引、私信の読み取りと、実稼働スクリプトを使ったローカル侵攻シミュレーションを許可します。送信と注文には毎回確認が必要です。|程式執行期間，本機用戶端可讀取庫存、帳單和私訊，也可用實服腳本在本機模擬入侵。轉帳、交易和傳送私訊都須逐筆確認。|Les clients locaux peuvent lire les stocks, transactions et messages privés et simuler une invasion avec votre script actif lorsque l’application est ouverte. Chaque envoi ou ordre nécessite votre accord.|앱 실행 중 로컬 클라이언트가 재고, 거래 내역과 쪽지를 읽고 활성 스크립트로 로컬 침공 시뮬레이션을 실행할 수 있습니다. 전송과 주문은 매번 승인이 필요합니다.|Con la aplicación abierta, los clientes locales pueden leer el inventario, las operaciones y los mensajes privados y simular invasiones en local con tu script activo. Cada envío y orden requiere aprobación.
 mcpReady|Connected|已连接|Подключено|接続中|已連線|Connecté|연결됨|Conectado
 mcpOffline|Disconnected|未连接|Отключено|未接続|未連線|Déconnecté|연결 끊김|Desconectado
 mcpWrite|Requires approval|需要确认|Нужно подтверждение|確認が必要|需要確認|Approbation requise|승인 필요|Requiere aprobación
@@ -411,6 +423,8 @@ player_battles|Battle replays|玩家交战回放|Повторы боёв|戦闘�
 refresh_data|Refresh data|同步数据|Обновить данные|データ更新|同步資料|Actualiser les données|데이터 동기화|Actualizar datos
 account_ranks|Season ranks|赛季排名|Рейтинг сезона|シーズン順位|賽季排名|Classement saisonnier|시즌 순위|Puestos de temporada
 room_activity|Activity ranking|玩家发展排行|Активность|活動順位|玩家發展排行|Classement par activité|활동 순위|Clasificación por actividad
+invasion_setup|Invasion setup|入侵模拟配置|Настройка вторжения|侵攻設定|入侵模擬設定|Préparer l’invasion|침공 설정|Preparar invasión
+simulate_invasion|Simulate invasion|模拟入侵|Моделировать вторжение|侵攻シミュレーション|模擬入侵|Simuler l’invasion|침공 시뮬레이션|Simular invasión
 room_map|Room map|房间布局|Карта комнаты|ルームマップ|房間佈局|Plan de salle|방 지도|Mapa de sala
 search_players|Find players|搜索玩家|Найти игрока|プレイヤー検索|搜尋玩家|Chercher un joueur|플레이어 검색|Buscar jugadores
 terminals|Active terminals|可用终端|Терминалы|ターミナル一覧|可用終端|Terminaux actifs|활성 터미널|Terminales activos
@@ -542,8 +556,87 @@ mapLayer|Map layer|地图图层|Слой карты|マップレイヤー|地圖
 mapOwners|Room control|房间归属|Контроль комнат|ルームの支配|房間歸屬|Contrôle des salles|방 소유권|Control de salas
 mapMinerals|Minerals|矿物分布|Минералы|鉱物分布|礦物分佈|Minéraux|광물 분포|Minerales
 mapNodes|Terminal network|终端网络|Сеть терминалов|ターミナル網|終端網路|Réseau de terminaux|터미널 네트워크|Red de terminales
-mapLayout|Room layouts|简易布局|Планировка комнат|ルーム配置|簡易佈局|Plans des salles|방 배치|Planos de salas
-mapDensity|Density|密度|Плотность|密度|密度|Densité|밀도|Densidad
+mapDensity|Density|丰度|Плотность|密度|豐度|Densité|밀도|Densidad
+density1|Low|低|Низкая|低|低|Faible|낮음|Baja
+density2|Moderate|中|Средняя|中|中|Moyenne|보통|Moderada
+density3|High|高|Высокая|高|高|Élevée|높음|Alta
+density4|Ultra|超高|Сверхвысокая|超高|超高|Très élevée|매우 높음|Muy alta
+mineralH|Hydrogen|氢|Водород|水素|氫|Hydrogène|수소|Hidrógeno
+mineralO|Oxygen|氧|Кислород|酸素|氧|Oxygène|산소|Oxígeno
+mineralZ|Zynthium|Zynthium|Зинтиум|Zynthium|Zynthium|Zynthium|Zynthium|Zynthium
+mineralL|Lemergium|Lemergium|Лемергиум|Lemergium|Lemergium|Lemergium|Lemergium|Lemergium
+mineralU|Utrium|Utrium|Утриум|Utrium|Utrium|Utrium|Utrium|Utrium
+mineralK|Keanium|Keanium|Кеаниум|Keanium|Keanium|Keanium|Keanium|Keanium
+mineralX|Catalyst|催化剂|Катализатор|触媒|催化劑|Catalyseur|촉매|Catalizador
+roomNone|None|无|Нет|なし|無|Aucun|없음|Ninguno
+roomReservation|Reservation|预订玩家|Бронь|予約|預訂玩家|Réservation|예약|Reserva
+roomSign|Sign|签名|Надпись|署名|簽名|Signature|서명|Firma
+roomPower|Power enabled|Power 已启用|Энергия Power|Power 有効|Power 已啟用|Power activé|Power 활성화|Power activo
+roomYes|Yes|是|Да|はい|是|Oui|예|Sí
+roomNo|No|否|Нет|いいえ|否|Non|아니요|No
+roomLevel|Level|等级|Уровень|レベル|等級|Niveau|레벨|Nivel
+roomDowngrade|Downgrade in|距降级|До понижения|降格まで|距降級|Rétrogradation dans|강등까지|Descenso en
+roomSafeModes|Safe modes available|安全模式次数|Доступно защит|セーフモード残数|安全模式次數|Modes sûrs disponibles|안전 모드 횟수|Modos seguros disponibles
+roomLife|Time to live|剩余寿命|Осталось жизни|残り寿命|剩餘壽命|Durée de vie restante|남은 수명|Vida restante
+roomFatigue|Fatigue|疲劳值|Усталость|疲労|疲勞值|Fatigue|피로도|Fatiga
+roomCarry|Carry|携带|Груз|所持品|攜帶|Chargement|소지품|Carga
+roomView|View / Pan|查看 / 平移|Просмотр и перемещение|表示・移動|檢視 / 平移|Voir / déplacer|보기 / 이동|Ver / desplazar
+roomFlag|Create flag|创建旗帜|Создать флаг|旗を作成|建立旗幟|Créer un drapeau|깃발 만들기|Crear bandera
+roomConstruct|Construct|建造|Строительство|建設|建造|Construire|건설|Construir
+roomSite|Place construction site|放置工地|Разместить стройплощадку|建設予定地を設置|放置工地|Placer un chantier|건설 현장 배치|Colocar obra
+roomBuildProgress|Construction progress|建造进度|Ход строительства|建設進捗|建造進度|Avancement|건설 진행률|Progreso de la obra
+roomPick|Choose a tile|选择地块|Выберите клетку|マスを選択|選擇地塊|Choisir une case|타일 선택|Elige una casilla
+roomAvailable|Available|可建|Доступно|建設可能|可建|Disponible|가능|Disponible
+flagPrimary|Color|主色|Цвет|メインカラー|主色|Couleur|기본 색상|Color
+flagSecondary|Secondary color|副色|Второй цвет|サブカラー|副色|Couleur secondaire|보조 색상|Color secundario
+roomCancel|Cancel|取消|Отмена|キャンセル|取消|Annuler|취소|Cancelar
+roomLimit|Unavailable in this room.|当前房间无法建造此设施。|Здесь строительство недоступно.|この部屋には建設できません。|目前房間無法建造此設施。|Construction indisponible ici.|이 방에서는 건설할 수 없습니다.|No puedes construir aquí.
+roomSpot|Cannot place here. Choose another tile.|此处无法放置，请换一个地块。|Выберите другую клетку.|別のマスを選んでください。|此處無法放置，請換一個地塊。|Choisissez une autre case.|다른 타일을 선택하세요.|Elige otra casilla.
+roomNameTaken|Name already in use.|名称已被占用。|Имя уже занято.|この名前は使用中です。|名稱已被使用。|Nom déjà utilisé.|이미 사용 중인 이름입니다.|Nombre en uso.
+roomPlaced|Placement accepted.|放置请求已受理。|Запрос принят.|設置を受け付けました。|放置請求已受理。|Placement accepté.|배치가 승인되었습니다.|Solicitud aceptada.
+build_extension|Extension|扩展|Расширение|エクステンション|擴充|Extension|확장 시설|Extensión
+usage_extension|Adds energy capacity for spawning creeps.|增加孵化可用的能量容量。|Увеличивает запас энергии для создания крипов.|クリープ生成用のエネルギー容量を増やす。|增加孵化可用的能量容量。|Augmente la réserve pour créer des creeps.|생성용 에너지 용량을 늘립니다.|Aumenta la capacidad de energía para crear creeps.
+build_road|Road|道路|Дорога|道路|道路|Route|도로|Carretera
+usage_road|Reduces movement cost. Needs repairs.|降低移动消耗，需要维护。|Ускоряет движение. Требует ремонта.|移動コストを軽減。修理が必要。|降低移動消耗，需要維護。|Réduit le coût des déplacements. À entretenir.|이동 비용을 줄이며 수리가 필요합니다.|Reduce el coste de movimiento. Requiere reparación.
+build_constructedWall|Wall|城墙|Стена|壁|城牆|Mur|장벽|Muro
+usage_constructedWall|Blocks movement for all creeps.|阻挡所有 creep 通行。|Блокирует путь всем крипам.|すべてのクリープの移動を遮る。|阻擋所有 creep 通行。|Bloque tous les creeps.|모든 크립의 이동을 막습니다.|Bloquea el paso de todos los creeps.
+build_rampart|Rampart|壁垒|Укрепление|防壁|壁壘|Rempart|방벽|Baluarte
+usage_rampart|Protects units and buildings on this tile.|保护同一地块上的单位和建筑。|Защищает крипов и здания на клетке.|同じマスのユニットと建物を守る。|保護同一地塊上的單位和建築。|Protège les unités et bâtiments de la case.|같은 타일의 유닛과 건물을 보호합니다.|Protege unidades y edificios de esta casilla.
+build_tower|Tower|防御塔|Башня|タワー|防禦塔|Tour|타워|Torre
+usage_tower|Attacks, heals and repairs within the room.|在房间内攻击、治疗或维修。|Атакует, лечит и ремонтирует в комнате.|部屋内の攻撃・回復・修理を行う。|在房間內攻擊、治療或維修。|Attaque, soigne et répare dans la salle.|방 안에서 공격, 치료, 수리를 합니다.|Ataca, cura y repara en la sala.
+build_container|Container|容器|Контейнер|コンテナ|容器|Conteneur|컨테이너|Contenedor
+usage_container|Holds 2,000 resources. Needs repairs.|可存放 2,000 单位资源，需要维护。|Хранит 2 000 ресурсов. Требует ремонта.|資源を2,000保管。修理が必要。|可存放 2,000 單位資源，需要維護。|Stocke 2 000 ressources. À entretenir.|자원 2,000개를 저장하며 수리가 필요합니다.|Guarda 2.000 recursos. Requiere reparación.
+build_storage|Storage|仓库|Склад|倉庫|倉庫|Entrepôt|창고|Almacén
+usage_storage|Stores up to 1,000,000 resources.|可存放 1,000,000 单位资源。|Хранит до 1 000 000 ресурсов.|資源を最大1,000,000保管。|可存放 1,000,000 單位資源。|Stocke jusqu’à 1 000 000 de ressources.|자원을 최대 1,000,000개 저장합니다.|Guarda hasta 1.000.000 de recursos.
+build_link|Link|能量传送器|Передатчик|リンク|能量傳送器|Relais|링크|Enlace
+usage_link|Sends energy to another link in the room.|向房间内的其他传送器输送能量。|Передаёт энергию по комнате.|部屋内の他のリンクに送電する。|向房間內的其他傳送器輸送能量。|Transmet de l’énergie à un autre relais de la salle.|같은 방의 다른 링크로 에너지를 보냅니다.|Envía energía a otro enlace de la sala.
+build_extractor|Extractor|采矿器|Экстрактор|採掘機|採礦器|Extracteur|추출기|Extractor
+usage_extractor|Place on a mineral to enable mining.|放在矿物上以开采矿物。|Установите на месторождении для добычи.|鉱床の上に置いて採掘を可能にする。|放在礦物上以開採礦物。|À placer sur un gisement pour l’exploiter.|광물 위에 배치해 채굴합니다.|Se coloca sobre un yacimiento para extraer minerales.
+build_lab|Lab|实验室|Лаборатория|研究所|實驗室|Laboratoire|연구소|Laboratorio
+usage_lab|Synthesizes compounds and boosts creeps.|合成化合物并强化 creep。|Синтезирует соединения и усиливает крипов.|化合物を合成しクリープを強化する。|合成化合物並強化 creep。|Synthétise des composés et améliore les creeps.|화합물을 합성하고 크립을 강화합니다.|Sintetiza compuestos y potencia creeps.
+build_terminal|Terminal|终端|Терминал|ターミナル|終端|Terminal|터미널|Terminal
+usage_terminal|Trades and ships resources between rooms.|用于市场交易和跨房间运输。|Обеспечивает торговлю и отправку ресурсов.|取引と部屋間の輸送を行う。|用於市場交易和跨房間運輸。|Permet le commerce et les envois entre salles.|거래 및 방 간 운송에 사용합니다.|Comercia y envía recursos entre salas.
+build_factory|Factory|工厂|Фабрика|工場|工廠|Usine|공장|Fábrica
+usage_factory|Processes resources into commodities.|将资源加工成商品。|Производит товары из ресурсов.|資源を商品に加工する。|將資源加工成商品。|Transforme les ressources en produits.|자원을 상품으로 가공합니다.|Transforma recursos en productos.
+build_spawn|Spawn|孵化器|Инкубатор|スポーン|孵化器|Générateur|생성소|Generador
+usage_spawn|Creates creeps using room energy.|消耗房间能量孵化 creep。|Создаёт крипов за энергию комнаты.|部屋のエネルギーでクリープを生成する。|消耗房間能量孵化 creep。|Crée des creeps avec l’énergie de la salle.|방 에너지로 크립을 생성합니다.|Crea creeps con la energía de la sala.
+build_observer|Observer|观察者|Наблюдатель|観測所|觀察者|Observateur|관측소|Observador
+usage_observer|Provides vision of distant rooms.|为脚本提供远处房间的视野。|Даёт обзор далёких комнат.|離れた部屋の視界を得る。|為腳本提供遠處房間的視野。|Donne de la visibilité sur les salles éloignées.|먼 방의 시야를 확보합니다.|Permite observar salas lejanas.
+build_powerSpawn|Power Spawn|Power 孵化器|Силовой инкубатор|パワースポーン|Power 孵化器|Générateur de puissance|파워 생성소|Generador de poder
+usage_powerSpawn|Processes power and spawns power creeps.|处理 Power 并孵化 Power Creep。|Обрабатывает силу и создаёт силовых крипов.|パワーを処理しパワークリープを生成する。|處理 Power 並孵化 Power Creep。|Traite le power et génère des power creeps.|파워를 처리하고 파워 크립을 생성합니다.|Procesa poder y crea power creeps.
+build_nuker|Nuker|核弹发射井|Ракетная шахта|核ミサイル発射台|核彈發射井|Silo nucléaire|핵미사일 발사대|Silo nuclear
+usage_nuker|Launches a nuke at a distant room.|向远处房间发射核弹。|Запускает ракету в другую комнату.|離れた部屋に核ミサイルを発射する。|向遠處房間發射核彈。|Lance une frappe nucléaire à distance.|먼 방으로 핵미사일을 발사합니다.|Lanza una bomba nuclear a otra sala.
+roomRemoveFlag|Delete flag|删除旗帜|Удалить флаг|旗を削除|刪除旗幟|Supprimer le drapeau|깃발 삭제|Eliminar bandera
+roomRemoveSite|Cancel construction|取消工地|Убрать стройплощадку|建設を中止|取消工地|Annuler le chantier|건설 취소|Cancelar obra
+roomDestroy|Demolish structure|拆除建筑|Снести здание|建物を解体|拆除建築|Démolir le bâtiment|건물 철거|Demoler estructura
+roomDestroyWarning|This permanently destroys the selected structure. Check the room, tile and structure before confirming.|拆除后无法撤销。请核对房间、坐标和建筑类型。|Снос необратим. Проверьте комнату, клетку и здание.|解体は元に戻せません。部屋、座標、建物を確認してください。|拆除後無法復原。請核對房間、座標和建築類型。|La démolition est irréversible. Vérifiez la salle, la case et le bâtiment.|철거는 취소할 수 없습니다. 방, 좌표, 건물을 확인하세요.|La demolición es irreversible. Comprueba la sala, la casilla y el edificio.
+roomRemoveWarning|Only the selected object will be removed. This cannot be undone.|仅移除所选对象，此操作无法撤销。|Будет удалён только выбранный объект. Отменить нельзя.|選択した対象のみ削除します。元に戻せません。|僅移除所選物件，此操作無法復原。|Seul l’objet sélectionné sera supprimé. Action irréversible.|선택한 대상만 삭제되며 되돌릴 수 없습니다.|Solo se eliminará el objeto seleccionado. No se puede deshacer.
+roomTypeName|To confirm, type|请输入房间名以确认拆除|Для подтверждения введите|確認のため部屋名を入力|請輸入房間名稱以確認拆除|Pour confirmer, saisissez|확인하려면 방 이름을 입력하세요|Para confirmar, escribe
+roomChanged|The target or room has changed. Select it again.|目标或房间状态已变化，请重新选择。|Объект или комната изменились. Выберите снова.|対象または部屋の状態が変わりました。選択し直してください。|目標或房間狀態已變更，請重新選擇。|La cible ou la salle a changé. Sélectionnez à nouveau.|대상 또는 방이 변경되었습니다. 다시 선택하세요.|El objeto o la sala ha cambiado. Vuelve a seleccionar.
+roomHostile|Other players’ units are present. Demolition is unavailable.|房间内有非己方单位，暂时无法拆除。|В комнате есть чужие юниты. Снос недоступен.|他のプレイヤーのユニットがいるため解体できません。|房間內有非己方單位，暫時無法拆除。|Démolition impossible en présence d’autres unités.|다른 플레이어의 유닛이 있어 철거할 수 없습니다.|Hay unidades ajenas en la sala. No se puede demoler.
+roomAwaitRemoval|Request sent. Waiting for the room to update…|请求已发送，正在等待房间更新…|Запрос отправлен. Ожидание обновления комнаты…|送信しました。部屋の更新を待っています…|請求已送出，正在等待房間更新…|Demande envoyée. En attente de la mise à jour de la salle…|요청을 보냈습니다. 방 업데이트 대기 중…|Solicitud enviada. Esperando a que se actualice la sala…
+roomNameLabel|Name|名称|Имя|名前|名稱|Nom|이름|Nombre
+roomBoost|Boost|强化|Усиление|強化|強化|Amélioration|강화|Mejora
 nodeActive|Active|节点正常|Активен|稼働中|節點正常|Actif|활성|Activo
 nodeDamage|Active · damaged|受损，仍可用|Активен · повреждён|稼働中・損傷あり|受損，仍可用|Actif · endommagé|활성 · 손상|Activo · dañado
 nodeRepair|Regrowing|节点恢复中|Восстанавливается|再生中|節點恢復中|En régénération|재생 중|Regenerándose
@@ -552,6 +645,86 @@ mapAccess|Check map read permissions|请检查地图读取权限|Проверь�
 mapStreamError|Layout stream unavailable|布局订阅不可用|Планы недоступны|配置を取得できません|佈局訂閱無法使用|Plans indisponibles|배치를 불러올 수 없음|Planos no disponibles
 zoomForLayout|Zoom to 45% to see layouts|放大到 45% 查看布局|Увеличьте до 45% для просмотра|45% まで拡大すると配置を表示|放大至 45% 查看佈局|Zoomez à 45 % pour voir les plans|45%로 확대해 배치 보기|Amplía al 45 % para ver planos
 worldMap|World map|世界地图|Карта мира|ワールドマップ|世界地圖|Carte du monde|세계 지도|Mapa mundial
+pinnedRooms|Pinned|置顶|Закреплённые|固定済み|置頂|Épinglées|고정됨|Fijadas
+roomPin|Pin room|置顶房间|Закрепить комнату|ルームを固定|置頂房間|Épingler la salle|방 고정|Fijar sala
+roomUnpin|Unpin room|取消置顶|Открепить комнату|固定を解除|取消置頂|Détacher la salle|방 고정 해제|Desfijar sala
+roomNickname|Room nickname|房间昵称|Псевдоним комнаты|ルームの別名|房間暱稱|Surnom de la salle|방 별명|Alias de sala
+nicknameHint|Saved on this device. Leave blank to clear.|仅保存在此设备。留空可清除昵称。|Хранится на устройстве. Очистите поле для удаления.|この端末に保存します。空欄で解除します。|僅儲存在此裝置。留空即可清除暱稱。|Stocké sur cet appareil. Videz le champ pour l’effacer.|이 기기에 저장됩니다. 빈칸으로 두면 삭제됩니다.|Se guarda en este equipo. Deja el campo vacío para borrarlo.
+invasion|Invasion simulator|入侵模拟|Симулятор атаки|侵攻シミュレーション|入侵模擬|Simulation d’attaque|침공 시뮬레이션|Simulador de invasión
+simLocal|Local only|仅本地|Локально|ローカルのみ|僅限本機|En local|로컬 전용|Solo local
+simReload|Reload room and reset|重新读取房间并重置|Обновить комнату и сбросить|再読込してリセット|重新讀取房間並重設|Recharger et réinitialiser|방 다시 읽고 초기화|Recargar y reiniciar
+simStrength|Attack preset|进攻强度|Сила атаки|攻撃設定|進攻強度|Force d’attaque|공격 강도|Intensidad
+simClaim|Controller · 4|压制控制器 · 4 人|Контроллер · 4|制御妨害 · 4|壓制控制器 · 4 人|Contrôleur · 4|제어기 봉쇄 · 4|Controlador · 4
+simMass|Assault · 36 (6×6)|强攻 · 36 人 (6×6)|Штурм · 36 (6×6)|強襲 · 36 (6×6)|強攻 · 36 人 (6×6)|Assaut · 36 (6×6)|강습 · 36 (6×6)|Asalto · 36 (6×6)
+simGroups|Squads|分队|Отряды|分隊|分隊|Escouades|분대|Escuadras
+simNewGroup|Add squad|添加分队|Добавить отряд|分隊を追加|新增分隊|Ajouter une escouade|분대 추가|Añadir escuadra
+simDeleteGroup|Remove squad|删除分队|Удалить отряд|分隊を削除|刪除分隊|Retirer l’escouade|분대 삭제|Quitar escuadra
+simMission|Objective|作战任务|Задача|作戦目標|作戰任務|Objectif|작전 목표|Objetivo
+simBase|Attack base|打击主基地|Атака базы|本拠地攻撃|打擊主基地|Attaquer la base|기지 공격|Atacar base
+simController|Block upgrades|压制控制器|Блокировка улучшений|強化阻止|壓制控制器|Bloquer les améliorations|업그레이드 차단|Bloquear mejoras
+simBlocked|Upgrade block left|升级封锁剩余|Блокировка|強化停止残り|升級封鎖剩餘|Blocage restant|차단 남은 시간|Bloqueo restante
+simRoute|Waypoints|进攻路线|Точки пути|経由地|進攻路線|Étapes|경유지|Ruta
+simDraw|Plot route|绘制路线|Задать путь|経路を描く|繪製路線|Tracer|경로 지정|Trazar
+simDone|Done|完成|Готово|完了|完成|Terminer|완료|Listo
+simDropPoint|Remove waypoint|删除路点|Удалить точку|経由地を削除|刪除路點|Supprimer le point|경유지 삭제|Eliminar punto
+simUndo|Undo waypoint|撤销上一点|Отменить точку|直前の点を消す|復原上一點|Annuler le point|마지막 지점 취소|Deshacer punto
+simErase|Clear route|清除路线|Сбросить путь|経路を消す|清除路線|Effacer le trajet|경로 지우기|Borrar ruta
+simRouteHint|Click up to 24 waypoints in order, then finish with Esc. The squad continues to its objective.|依次点击房间内的路点，最多 24 个，按 Esc 完成。分队经过路点后自动转向目标。|Выберите до 24 точек по порядку. Esc завершает путь, затем отряд идёт к цели.|室内の経由地を順に最大24点選び、Esc で完了。最後は目標へ向かいます。|依序點擊房間內的路點，最多 24 個，按 Esc 完成。分隊經過路點後自動轉向目標。|Placez jusqu’à 24 points dans l’ordre. Échap termine le tracé. L’escouade rejoint ensuite son objectif.|경유지 최대 24곳을 순서대로 클릭하고 Esc로 완료하세요. 이후 목표로 이동합니다.|Marca hasta 24 puntos en orden y pulsa Esc. Después la escuadra irá al objetivo.
+simBadTile|Choose a tile inside the room, away from terrain walls.|请选择房间内部的非地形墙格。|Выберите точку внутри комнаты вне природных стен.|外周と天然の壁以外のマスを選んでください。|請選擇房間內部的非地形牆格。|Choisissez une case intérieure hors des murs naturels.|방 안의 자연 벽이 아닌 칸을 선택하세요.|Elige una casilla interior sin muro natural.
+simNeedClaim|Add a CLAIM part for this mission.|压制控制器需要至少一个 CLAIM 部件。|Для этой задачи нужна часть CLAIM.|この任務には CLAIM が必要です。|壓制控制器需要至少一個 CLAIM 部件。|Cette mission nécessite une pièce CLAIM.|이 임무에는 CLAIM 부품이 필요합니다.|Esta misión requiere CLAIM.
+simNoController|Choose a room with an owned or reserved controller.|请选择控制器已被占领或预定的房间。|Выберите занятый или зарезервированный контроллер.|所有または予約された部屋を選んでください。|請選擇控制器已被佔領或預訂的房間。|Choisissez un contrôleur occupé ou réservé.|소유하거나 예약한 방을 선택하세요.|Elige un controlador ocupado o reservado.
+simClaimWin|With only controller squads, a successful controller attack wins.|只有压制分队时，成功攻击控制器即获胜。|Если все отряды блокируют контроллер, достаточно одной успешной атаки.|妨害分隊のみの場合、制御装置への攻撃成功で勝利。|只有壓制分隊時，成功攻擊控制器即獲勝。|Si toutes les escouades visent le contrôleur, une attaque réussie suffit.|모든 분대가 제어기를 노리면 공격 성공 시 승리합니다.|Si todas las escuadras van al controlador, basta un ataque exitoso.
+simScout|Probe · 1|试探 · 1 人|Разведка · 1|偵察 · 1|試探 · 1 人|Éclaireur · 1|정찰 · 1|Sondeo · 1
+simDuo|Breach · 2|拆墙 · 2 人|Прорыв · 2|突破 · 2|拆牆 · 2 人|Percée · 2|돌파 · 2|Brecha · 2
+simQuad|Quad · 4|远程方阵 · 4 人|Квад · 4|クアッド · 4|遠程方陣 · 4 人|Carré · 4|사각 대형 · 4|Cuadro · 4
+simSiege|Siege · 4|攻坚 · 4 人|Осада · 4|攻城 · 4|攻堅 · 4 人|Siège · 4|공성 · 4|Asedio · 4
+simElite|Elite · 6|精锐 · 6 人|Элита · 6|精鋭 · 6|精銳 · 6 人|Élite · 6|정예 · 6|Élite · 6
+simCustom|Custom|自定义|Свой состав|カスタム|自訂|Sur mesure|사용자 지정|Personalizada
+simAttackers|Attackers|进攻队伍|Атакующие|攻撃部隊|進攻隊伍|Assaillants|공격대|Atacantes
+simAdd|Add creep|添加 Creep|Добавить крипа|クリープを追加|新增 Creep|Ajouter un creep|크립 추가|Añadir creep
+simCopy|Duplicate|复制配置|Копировать|複製|複製配置|Dupliquer|복제|Duplicar
+simRemove|Remove from squad|移出队伍|Убрать из отряда|部隊から外す|移出隊伍|Retirer du groupe|부대에서 제외|Quitar del grupo
+simMoveHint|Set counts and boosts. Include MOVE and use up to 50 parts.|设置各部件数量和强化。至少需要 1 个 MOVE，总计最多 50 个部件。|Задайте количество и усиления. Нужен MOVE, всего до 50 частей.|部位数と強化を設定。MOVE は必須、合計 50 個まで。|設定部件數量與強化。至少需要 1 個 MOVE，最多 50 個部件。|Réglez les quantités et les boosts. MOVE requis, 50 pièces maximum.|수량과 강화를 설정하세요. MOVE가 필요하며 총 50개까지입니다.|Elige cantidades y mejoras. Incluye MOVE y hasta 50 partes.
+simNeedAttack|Include at least one WORK, ATTACK or RANGED_ATTACK in the squad.|队伍至少需要一个 WORK、ATTACK 或 RANGED_ATTACK 部件。|Отряду нужен WORK, ATTACK или RANGED_ATTACK.|部隊には WORK、ATTACK、RANGED_ATTACK のいずれかが必要です。|隊伍至少需要一個 WORK、ATTACK 或 RANGED_ATTACK 部件。|Le groupe doit avoir WORK, ATTACK ou RANGED_ATTACK.|부대에 WORK, ATTACK 또는 RANGED_ATTACK이 필요합니다.|El grupo necesita WORK, ATTACK o RANGED_ATTACK.
+simEntry|Entry|进攻入口|Вход|侵入口|進攻入口|Entrée|진입 방향|Entrada
+simTile|Entry tile|入口坐标|Клетка входа|侵入座標|入口座標|Case d’entrée|진입 좌표|Casilla de entrada
+simN|North|北侧|Север|北|北側|Nord|북쪽|Norte
+simE|East|东侧|Восток|東|東側|Est|동쪽|Este
+simS|South|南侧|Юг|南|南側|Sud|남쪽|Sur
+simW|West|西侧|Запад|西|西側|Ouest|서쪽|Oeste
+simEntryHint|Pick a highlighted edge tile. Blank HP keeps existing ramparts, 0 removes them.|可直接点选边缘高亮格。HP 留空保留原值，填 0 移除全部壁垒。|Выберите подсвеченный вход. Пусто — исходные HP, 0 — убрать укрепления.|光る外周マスを選択。HP は空欄で元の値、0 で全防壁を除去。|可點選邊緣高亮格。HP 留空保留原值，填 0 移除全部壁壘。|Cliquez sur une case du bord. PV vides pour garder les remparts, 0 pour les retirer.|강조된 가장자리를 선택하세요. HP를 비우면 원래 값, 0이면 방벽을 제거합니다.|Elige una casilla resaltada. Deja los PV en blanco para conservar las defensas o usa 0 para quitarlas.
+simRamparts|All ramparts · HP|全局壁垒 HP|Все укрепления · HP|全防壁の HP|全域壁壘 HP|Remparts · PV|전체 방벽 HP|Murallas · PV
+simOriginal|Original HP|沿用原值|Исходные HP|元の HP|沿用原值|PV d’origine|원래 HP|PV originales
+simHpRange|Enter a whole number from 0 to 300,000,000.|请输入 0 到 300,000,000 的整数。|Укажите целое число от 0 до 300 000 000.|0～300,000,000 の整数を入力。|請輸入 0 到 300,000,000 的整數。|Entrez un entier de 0 à 300 000 000.|0~300,000,000의 정수를 입력하세요.|Introduce un entero de 0 a 300 000 000.
+simNoExit|No passable entrance.|没有可通行的入口。|Нет открытых входов.|通行できる入口がありません。|沒有可通行的入口。|Aucune entrée accessible.|통과 가능한 입구가 없습니다.|No hay entradas disponibles.
+simNoTarget|No target buildings found. Choose another room.|没有可攻击的目标建筑，请选择其他房间。|Нет целей. Выберите другую комнату.|対象の建物がありません。別のルームを選択してください。|沒有可攻擊的目標建築，請選擇其他房間。|Aucune cible. Choisissez une autre salle.|목표 건물이 없습니다. 다른 방을 선택하세요.|Sin objetivos. Elige otra sala.
+simReady|Ready|准备就绪|Готово|準備完了|準備就緒|Prêt|준비 완료|Listo
+simRunning|In progress|模拟中|Идёт бой|進行中|模擬中|En cours|진행 중|En curso
+sim_won|Attackers won|进攻方获胜|Атака успешна|攻撃側の勝利|進攻方獲勝|Victoire des assaillants|공격 성공|Victoria atacante
+sim_lost|Defenders won|防守方获胜|Атака отбита|防衛側の勝利|防守方獲勝|Victoire de la défense|방어 성공|Victoria defensora
+sim_timeout|Time limit reached|达到回合上限|Время вышло|時間切れ|達到回合上限|Temps écoulé|시간 초과|Tiempo agotado
+simStart|Start|开始模拟|Начать|開始|開始模擬|Démarrer|시작|Iniciar
+simPause|Pause|暂停|Пауза|一時停止|暫停|Pause|일시 정지|Pausa
+simContinue|Resume|继续|Продолжить|再開|繼續|Reprendre|계속|Reanudar
+simReset|Reset battle|重置对局|Сбросить бой|戦闘をリセット|重設對局|Réinitialiser|전투 초기화|Reiniciar
+simSpeed|Speed · ticks per second|模拟倍速 · 每秒回合数|Скорость · тиков/с|速度 · tick/秒|模擬倍速 · 每秒回合數|Vitesse · ticks/s|속도 · 초당 틱|Velocidad · ticks/s
+simSurvivors|Attackers left|进攻方存活|В живых|生存数|進攻方存活|Survivants|생존 공격대|Supervivientes
+simTargets|Targets left|剩余目标|Осталось целей|残り目標|剩餘目標|Cibles restantes|남은 목표|Objetivos
+simDamage|Structure damage|建筑受损 HP|Урон постройкам|建物へのダメージ|建築受損 HP|Dégâts aux bâtiments|건물 피해|Daño estructural
+simBreaches|Breaches|破墙数|Пробито стен|突破した壁|破牆數|Brèches|돌파 횟수|Brechas
+simEnergy|Tower energy used|防御塔耗能|Энергия башен|タワー消費量|防禦塔耗能|Énergie utilisée par les tours|타워 사용 에너지|Energía de torres usada
+simAim|Target|当前目标|Цель|目標|目前目標|Cible|현재 목표|Objetivo
+simPending|Waiting|待入场|В очереди|待機|待入場|En attente|대기|En espera
+simDestroyed|Destroyed|已摧毁建筑|Разрушено|破壊数|已摧毀建築|Détruits|파괴|Destruidos
+simDefense|Defense|防守逻辑|Оборона|防衛|防守邏輯|Défense|방어|Defensa
+simScript|Active script|实服脚本|Активный скрипт|稼働中のコード|實服腳本|Script actif|실서버 스크립트|Script activo
+simBasic|Basic defense|基础防守|Базовая защита|基本防衛|基礎防守|Défense simple|기본 방어|Defensa básica
+simSpawned|Spawns started|已开始孵化|Начато рождений|生成開始数|已開始孵化|Créations lancées|생성 시작|Generaciones iniciadas
+simNoBranch|No active World branch with a main module.|未找到包含 main 模块的实服启用分支。|Нет активной ветки World с модулем main.|main のある稼働中のブランチが見つかりません。|找不到包含 main 模組的實服啟用分支。|Aucune branche World active avec un module main.|main 모듈이 있는 활성 브랜치가 없습니다.|No hay rama activa con módulo main.
+simTimeout|The local tick timed out. Simulation stopped.|本地回合执行超时，模拟已停止。|Истекло время тика. Симуляция остановлена.|時間切れのため停止しました。|本機回合執行逾時，模擬已停止。|Délai du tick dépassé. Simulation arrêtée.|시간 초과로 시뮬레이션이 중단되었습니다.|El tick local tardó demasiado. Simulación detenida.
+simFailed|Could not run the local simulation.|本地模拟执行失败。|Сбой локальной симуляции.|ローカル実行に失敗しました。|本機模擬執行失敗。|Échec de la simulation locale.|로컬 시뮬레이션에 실패했습니다.|Error de simulación local.
+simScriptModel|Run your active World branch and a copy of Memory locally for up to 1,500 ticks. Only this room is simulated. No live writes, external rooms, market or remote Memory segments.|在本地用当前启用的实服分支和 Memory 副本防守，最多 1,500 回合。只模拟本房间，不写回实服，不接入邻室、市场或远程 Memory 分段。|Активный код и копия Memory работают локально до 1 500 тиков. Только эта комната, без записи на сервер, соседей, рынка и удалённых сегментов.|稼働中のコードと Memory のコピーで最大 1,500 tick をローカル実行します。対象はこの部屋のみ。サーバーへの書き込み、隣室、市場、リモートセグメントはありません。|在本機用目前啟用的實服分支和 Memory 副本防守，最多 1,500 回合。只模擬本房間，不寫回實服，不連接鄰室、市場或遠端 Memory 分段。|Votre script actif et une copie de Memory s’exécutent localement pendant 1 500 ticks au plus. Une seule salle, sans écriture serveur, marché, salles voisines ni segments distants.|활성 스크립트와 Memory 사본으로 최대 1,500틱 동안 이 방만 로컬 실행합니다. 서버 쓰기, 이웃 방, 시장, 원격 세그먼트는 제외됩니다.|Ejecuta tu rama activa y una copia de Memory localmente hasta 1500 ticks. Solo esta sala, sin escrituras, salas vecinas, mercado ni segmentos remotos.
+simModel|Basic defense uses towers and existing guards. Destroy all towers and spawns within 1,500 ticks, or other core structures if neither exists.|基础防守使用防御塔和现有守卫。在 1,500 回合内摧毁所有防御塔和孵化器。若二者均无，则以其他核心建筑为目标。|Базовая защита использует башни и стражей. За 1 500 тиков уничтожьте башни и спавны, а при их отсутствии — другие ключевые здания.|基本防衛はタワーと既存の守備兵を使います。1,500 tick 以内に全タワーとスポーン、両方なければ他の主要施設を破壊します。|基礎防守使用防禦塔和現有守衛。在 1,500 回合內摧毀所有防禦塔和孵化器。若二者皆無，則以其他核心建築為目標。|Défense simple avec tours et gardes présents. Détruisez les tours et les spawns en 1 500 ticks. À défaut, visez les autres bâtiments clés.|기본 방어는 타워와 기존 병력을 사용합니다. 1,500틱 안에 모든 타워와 스폰을 파괴하세요. 둘 다 없으면 다른 핵심 건물이 목표입니다.|Defensa básica con torres y guardias existentes. Destruye las torres y los spawns en 1500 ticks. Si no hay, ataca otros edificios clave.
 findRoom|Find a room|搜索房间|Найти комнату|ルームを検索|搜尋房間|Chercher une salle|방 검색|Buscar sala
 recenter|Center on first room|定位首个房间|К первой комнате|最初のルームへ|定位首個房間|Centrer sur la première salle|첫 번째 방으로|Centrar en la primera sala
 zoomIn|Zoom in|放大|Приблизить|拡大|放大|Agrandir|확대|Acercar

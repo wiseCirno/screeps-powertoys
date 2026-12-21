@@ -334,7 +334,7 @@ function PowerToys(){
       </div>}
       {worldPages.includes(tool)&&<Rooms key={user.session+shard} account={user} shard={shard} paused={!!settings}
         onBack={back} page={tool} go={go} current={room} tick={tick}>
-        {tool!=='roomsWorld'&&boardView(tool,!!settings)}
+        {['conflicts','territories'].includes(tool)&&boardView(tool,!!settings)}
       </Rooms>}
       {marketPages.includes(marketPage)&&<Secondary kind="marketPage" onBack={back} paused={!!settings||tool==='trade'}
         sidebar={<SectionLinks pages={marketPages} active={marketPage} select={go}/>}>

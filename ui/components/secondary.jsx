@@ -1,9 +1,10 @@
-import {Globe2,Radar,MapPinned,ChartCandlestick,ArrowLeftRight,ArrowLeft} from 'lucide-react'
+import {Globe2,Radar,MapPinned,ChartCandlestick,ArrowLeftRight,ArrowLeft,Swords} from 'lucide-react'
 import {Button} from './ui/button'
 import {t} from '../i18n.js'
 
 const sections={
   roomsWorld:[Globe2,'worldMap'],conflicts:[Radar,'conflicts'],territories:[MapPinned,'territories'],
+  invasion:[Swords,'invasion'],
   quotes:[ChartCandlestick,'marketPrices'],market:[ArrowLeftRight,'personalData']
 }
 export function SectionLinks({pages,active,select}){

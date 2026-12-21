@@ -1,3 +1,5 @@
+import {roomFlags} from './room-actions.js'
+
 // A room subscription starts with full objects. Following frames contain sparse
 // object and array-index patches. Share unchanged branches across recent ticks.
 const unsafe=new Set(['__proto__','constructor','prototype'])
@@ -17,7 +19,10 @@ export function advanceRoom(previous,packet){
   const tick=packet.gameTime??packet.tick??previous?.tick??0
   if(!packet.objects||typeof packet.objects!=='object'||!Number.isSafeInteger(tick))return previous
   if(previous&&tick<previous.tick)return previous
-  return {tick,objects:patch(previous?.objects,packet.objects),users:patch(previous?.users,packet.users||{})}
+  const frame={tick,objects:patch(previous?.objects,packet.objects),users:patch(previous?.users,packet.users||{})}
+  if('flags' in packet)frame.flags=roomFlags(packet.flags)
+  else if(previous?.flags)frame.flags=previous.flags
+  return frame
 }
 // Each archive starts with a full snapshot, followed by sparse patches. A
 // missing patch invalidates all subsequent ticks, including the requested one.
@@ -45,7 +50,7 @@ export function visibleObjects(frame){
   const incubating=new Set()
   const key=(o,name)=>[o.user,o.x,o.y,name].join(':')
   for(const o of all)if(o.type==='spawn'&&o.spawning?.name)incubating.add(key(o,o.spawning.name))
-  return all.filter(o=>o.type!=='creep'||!(o.spawning||o.spawning==null&&incubating.has(key(o,o.name))))
+  return all.filter(o=>o.type!=='creep'||!(o.spawning||o.spawning==null&&incubating.has(key(o,o.name)))).concat(frame.flags||[])
 }
 export function consoleLines(packet,shard){
   const source=packet.shard??packet.messages?.shard
@@ -73,33 +78,48 @@ export function parseEdit(text){
 }
 export function sampleFrame(room,tick,player,badge){
   const objects={}
-  room.buildings.forEach(([type,x,y],i)=>{
+  room.buildings.forEach(([type,x,y,energy],i)=>{
     const _id='b'+i
     const shared=['road','source','mineral','constructedWall','container'].includes(type)
     const object={_id,type,x,y,room:room.name,user:shared?undefined:player}
     if(type==='controller'){
-      Object.assign(object,{level:room.level||0,progress:room.progress,progressTotal:room.goal})
+      Object.assign(object,{level:room.level||0,progress:room.progress,progressTotal:room.goal,isPowerEnabled:room.name==='E12N23'})
+      if(room.home)Object.assign(object,{downgradeTime:tick+106255,safeModeAvailable:7,
+        sign:{user:player,text:'Welcome to Sandbox!',datetime:Date.now()-86400000}})
       if(!room.home){delete object.user;object.reservation={user:player}}
     }else if(type==='source')Object.assign(object,{energy:3000,energyCapacity:3000})
     else if(type==='mineral')Object.assign(object,{mineralType:room.mineral||'H',mineralAmount:16000})
     else{
-      const capacity=({extension:200,spawn:300,lab:2000,storage:1000000,terminal:300000,tower:1000})[type]||0
+      const capacity=({extension:room.level===8?200:50,spawn:300,lab:2000,storage:1000000,terminal:300000,tower:1000,link:800,powerSpawn:5000})[type]||0
       const hp=type==='rampart'?room.shield||5000:5000
       Object.assign(object,{hits:hp,hitsMax:type==='rampart'?300000000:hp})
       if(capacity){
-        const store=type==='terminal'?{energy:45000,oxidant:1500,battery:320}:type==='storage'?{energy:room.energy-45000}:{energy:capacity}
+        const store=type==='terminal'?{energy:45000,oxidant:1500,battery:320}:type==='storage'?{energy:room.energy-45000}:{energy:energy??capacity}
+        if(type==='lab'&&energy!==0)store.XUHO2=3000
+        if(type==='powerSpawn')store.power=room.powerBuffer
         Object.assign(object,{store,storeCapacity:capacity})
         if(!['terminal','storage'].includes(type))object.storeCapacityResource={energy:capacity}
+        if(type==='lab'||type==='powerSpawn'){
+          const lab=type==='lab',extra=lab?3000:100
+          object.storeCapacityResource[lab?'XUHO2':'power']=extra
+          object.storeCapacity+=extra
+        }
       }
     }
     objects[_id]=object
   })
-  for(let i=0;i<Math.min(room.creeps??5,40);i++){
-    const n=(tick+Math.floor(40*i/Math.min(room.creeps??5,40)))%40
-    const x=n<10?n: n<20?10:n<30?30-n:0,y=n<10?0:n<20?n-10:n<30?10:40-n
+  const path=room.patrol||[],count=Math.min(room.creeps??0,path.length)
+  for(let i=0;i<count;i++){
+    const [x,y]=path[(tick+Math.floor(path.length*i/count))%path.length]
     const _id='unit'+i
-    objects[_id]={_id,type:'creep',x:x+20,y:y+20,name:'Worker '+i,user:player,room:room.name,hits:300,hitsMax:300,
-      body:['work','carry','move'].map(type=>({type,hits:100})),store:{energy:30},storeCapacity:50,actionLog:{}}
+    objects[_id]={_id,type:'creep',x,y,name:'Worker '+i,user:player,room:room.name,hits:300,hitsMax:300,
+      body:['work','carry','move'].map(type=>({type,hits:100})),store:{energy:30},storeCapacity:50,
+      fatigue:0,ageTime:tick+1500-(tick%1500),actionLog:{}}
+    if(i===0)Object.assign(objects[_id],{
+      body:Array.from({length:50},(_,j)=>({type:j<10?'carry':j<33?'work':'move',hits:j<2?0:100,
+        boost:j>=10&&j<18?'XUHO2':undefined})),
+      hits:4800,hitsMax:5000,storeCapacity:400,store:{energy:132}
+    })
   }
   return {tick,objects,users:{[player]:{username:'Sandbox',_id:player,badge}}}
 }

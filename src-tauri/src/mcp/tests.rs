@@ -198,6 +198,201 @@ fn ranks_and_cost_tiers_are_scoped_and_searchable() {
 }
 
 #[test]
+fn invasion_inputs_are_scoped_and_bounded() {
+    let check = |args: Value| {
+        protocol::validate(&json!({"name":"simulate_invasion","arguments":args})).is_ok()
+    };
+    assert!(check(
+        json!({"room":"W1S1","squad":["25*attack 25*move"],"side":"N","offset":5,"rampartHits":0})
+    ));
+    assert!(check(
+        json!({"room":"W1S1","groups":[{"preset":"mass","route":[[17,9],[26,14]]},{"mission":"controller","squad":["move claim"]}]})
+    ));
+    for bad in [
+        json!({"groups":[{"mission":"destruct"}]}),
+        json!({"groups":[{"route":[[49,1]]}]}),
+        json!({"groups":[{"route":[[3,2,1]]}]}),
+        json!({"groups":[{"modules":{}}]}),
+        json!({"groups":[{"squad":["move",4]}]}),
+        json!({"groups":vec![json!({});7]}),
+        json!({"squad":[]}),
+        json!({"squad":["move",{}]}),
+        json!({"squad":[" ".repeat(6)]}),
+        json!({"squad":["a".repeat(1025)]}),
+        json!({"squad":vec!["move";37]}),
+        json!({"side":"NE"}),
+        json!({"offset":49}),
+        json!({"ticks":1501}),
+        json!({"ticks":0}),
+        json!({"modules":{}}),
+        json!({"memory":{}}),
+        json!({"session":1}),
+        json!({"shard":"shard1"}),
+    ] {
+        let mut args = bad;
+        args["room"] = json!("W1S1");
+        assert!(!check(args));
+    }
+}
+
+// Opt-in read-only comparison. Spawn the built stdio client against an isolated
+// test pipe. The test channel substitutes for the webview, never writes settings.
+#[test]
+#[ignore]
+fn private_invasion_stdio() -> Result<(), String> {
+    use std::io::{BufRead, BufReader, Write};
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+    let shard = std::env::var("SPT_TEST_SHARD").map_err(|_| "missing shard")?;
+    let name = std::env::var("SPT_TEST_ROOM").map_err(|_| "missing room")?;
+    let fixture = Fixture::new();
+    let dir = fixture.0.clone();
+    let mut auth = access(&dir);
+    auth["live"] = json!(true);
+    auth["shard"] = json!(shard);
+    write(&dir, "access", &auth)?;
+    tauri::async_runtime::block_on(async move {
+        let api = std::sync::Arc::new(Gateway::new());
+        let (token, _) = crate::vault::load(&api.credential)?.ok_or("no account")?;
+        let profile = api.request(&token, "auth/me", None).await?;
+        *api.session.lock().await = crate::Session {
+            id: 1,
+            token,
+            verified: true,
+            profile,
+            ..Default::default()
+        };
+        let channel = tauri::ipc::Channel::new(move |msg| {
+            let tauri::ipc::InvokeResponseBody::Json(s) = msg else {
+                panic!("unexpected response")
+            };
+            let req: Value = serde_json::from_str(&s).unwrap();
+            let api = api.clone();
+            tokio::spawn(async move {
+                let id = &req["id"];
+                let (params, cache) = bridge::scenario(id).unwrap();
+                let result = invasion::run(
+                    &api,
+                    1,
+                    req["shard"].as_str().unwrap(),
+                    &params,
+                    &cache,
+                    || bridge::answer(json!({"id":id}), true).map(|_| ()),
+                )
+                .await;
+                let answer = match result {
+                    Ok(v) => json!({"id":id,"result":v}),
+                    Err(e) => json!({"id":id,"error":e}),
+                };
+                bridge::answer(answer, false).unwrap();
+            });
+            Ok(())
+        });
+        bridge::listen(dir.clone(), auth, channel)?;
+        let compare = move || -> Result<(), String> {
+            let exe = std::env::current_exe()
+                .unwrap()
+                .parent()
+                .unwrap()
+                .parent()
+                .unwrap()
+                .join("screeps-powertoys.exe");
+            let mut child = Command::new(exe)
+                .args(["--mcp-stdio", "--data"])
+                .arg(dir)
+                .creation_flags(0x08000000)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .spawn()
+                .unwrap();
+            let mut out = BufReader::new(child.stdout.take().unwrap());
+            let mut call = |tool: &str, args: Value| -> Reply {
+                let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":tool,"arguments":args}});
+                writeln!(child.stdin.as_mut().unwrap(), "{request}").unwrap();
+                let mut line = String::new();
+                out.read_line(&mut line).unwrap();
+                let response: Value = serde_json::from_str(&line).map_err(|_| "stdio")?;
+                if response["result"]["isError"] == true {
+                    return Err(response["result"]["content"][0]["text"]
+                        .as_str()
+                        .unwrap_or("failed")
+                        .into());
+                }
+                Ok(result(&response))
+            };
+            let setup = call("invasion_setup", json!({"room":name}))?;
+            let mut args = json!({"room":name,"snapshotId":setup["snapshotId"]});
+            for i in 0..3 {
+                if i == 1 {
+                    args["defense"] = json!("basic");
+                }
+                if i == 2 {
+                    args["defense"] = json!("active");
+                    args["squad"] = json!([
+                        "16*tough:XGHO2 24*work:XZH2O 10*move:XZHO2",
+                        "16*tough:XGHO2 24*heal:XLHO2 10*move:XZHO2"
+                    ]);
+                }
+                let report = call("simulate_invasion", args.clone())?;
+                assert_eq!(report["snapshotTick"], setup["snapshotTick"]);
+                assert_eq!(report["entry"], invasion::entry(&setup["exits"], &args)?);
+                assert_eq!(report["totals"]["total"], if i == 2 { 2 } else { 4 });
+                if report["totals"]["damage"].as_u64().unwrap() > 0 {
+                    assert!(!report["hotspots"].as_array().unwrap().is_empty());
+                }
+                assert!(report["timeline"].as_array().unwrap().len() <= 16);
+                for key in ["memory", "modules", "objects", "player", "users", "flags"] {
+                    assert!(report.get(key).is_none());
+                }
+                eprintln!(
+                    "{} {} {} first={} totals={} most damaged={}",
+                    report["scenario"],
+                    report["defense"],
+                    report["outcome"],
+                    report["firstTick"],
+                    report["totals"],
+                    report["hotspots"][0]
+                );
+            }
+            // Exercise separate entries when the fixture has more than one open side.
+            let front = invasion::entry(&setup["exits"], &args)?;
+            let flank = ["S", "W", "E", "N"]
+                .into_iter()
+                .find(|s| {
+                    front["side"] != *s
+                        && setup["exits"][*s].as_array().is_some_and(|a| !a.is_empty())
+                })
+                .unwrap_or(front["side"].as_str().unwrap());
+            let multi = call(
+                "simulate_invasion",
+                json!({
+                    "room":name,"snapshotId":setup["snapshotId"],"ticks":160,
+                    "groups":[{"preset":"mass"},{"mission":"controller","side":flank}]
+                }),
+            )?;
+            assert_eq!(multi["groups"][0]["entry"], front);
+            assert_eq!(multi["groups"][1]["entry"]["side"], flank);
+            assert_eq!(multi["groups"][1]["mission"], "controller");
+            assert_eq!(multi["groups"][0]["total"], 36);
+            assert_eq!(multi["groups"][1]["total"], 4);
+            assert_eq!(multi["totals"]["total"], 40);
+            eprintln!(
+                "multi {} {} {}",
+                multi["outcome"], multi["totals"], multi["groups"]
+            );
+            args["snapshotId"] = json!("wrong");
+            assert!(call("simulate_invasion", args).is_err());
+            drop(child.stdin.take());
+            assert!(child.wait().unwrap().success());
+            Ok(())
+        };
+        let res = tokio::task::spawn_blocking(compare).await.unwrap();
+        bridge::stop();
+        res
+    })
+}
+
+#[test]
 fn stdio_desktop_pipe_handles_consecutive_requests_without_replaying_answers() {
     let fixture = Fixture::new();
     let dir = fixture.0.clone();

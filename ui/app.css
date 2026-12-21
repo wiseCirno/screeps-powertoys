@@ -27,6 +27,8 @@
 }
 :root{
   --ui-zoom:1;zoom:var(--ui-zoom);
+  --ui-body:13px;--page-title:21px;--panel-title:15px;
+  --panel-gap:14px;--panel-inset:18px;
   --bg:#f8f6f1;--fg:#38342e;--accent:#ca7554;--on-accent:#171512;
   --typeface:system-ui,'Segoe UI',sans-serif;--text:var(--fg);--sans:var(--typeface);
   /* Windows' generic monospace fallback can select small bitmap CJK glyphs. */
@@ -85,9 +87,9 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 [data-slot=button],.picker{transition:background-color .15s,color .15s,transform .13s}
 .picker{background:var(--bg);gap:10px;box-shadow:none}
 .menu{padding:2px;box-shadow:0 12px 42px #0002,0 2px 6px #0001}
-[data-slot=select-item]{border-radius:6px;min-height:32px;white-space:normal;overflow-wrap:anywhere}
+[data-slot=select-item]{border-radius:6px;min-height:32px;font-size:var(--ui-body);white-space:normal;overflow-wrap:anywhere}
 .picker [data-slot=select-value]{min-width:0;line-height:1.45;overflow:visible;-webkit-line-clamp:unset;white-space:normal;text-align:left;overflow-wrap:anywhere}
-.preferences .picker[data-slot]{height:auto;min-height:34px;padding-block:6px}
+.preferences .picker[data-slot]{height:auto;min-height:32px;padding-block:5px}
 /* Radix positions portals and measures available space in viewport pixels.
    Undo app zoom for the wrapper, then scale the visible contents just once. */
 [data-radix-popper-content-wrapper]{zoom:calc(1 / var(--ui-zoom))}
@@ -158,8 +160,10 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .avatar,.tick{display:grid;place-items:center}
 .avatar{background:color-mix(in srgb,var(--accent) 22%,var(--chrome));color:var(--link);font-weight:bold;width:31px;height:31px;border-radius:50%}
 .surface{flex:1;min-width:0;overflow:auto;background:var(--bg);border-top-left-radius:15px;scrollbar-gutter:stable}
+/* Match controls to the navigation without rescaling charts, editors or pointer coordinates. */
+:where(.surface,.gate),:where(.surface,.gate) :where([data-slot=button],[data-slot=input],[data-slot=tabs-trigger],.picker){font-size:var(--ui-body)}
 .gate,.canvas{animation-fill-mode:backwards}
-.canvas{width:min(100%,1536px);margin-inline:auto;padding:clamp(22px,2.5vw,42px)}
+.canvas{width:min(100%,1536px);margin-inline:auto;padding:clamp(18px,2.1vw,34px)}
 .workspace{container-type:inline-size}
 @media(max-width:1080px){.rail{width:178px}}
 
@@ -187,26 +191,26 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 @keyframes pulseCap{0%,100%{fill:var(--accent)}50%{fill:color-mix(in srgb,var(--accent) 64%,white)}}
 .authPanel{overflow:auto;padding:36px 28px 0;align-items:center;background:var(--bg)}
 .gate{width:min(380px,100%);margin:auto}
-.markTile{width:50px;height:50px;margin-bottom:21px}
-.gate h1,.prefs h1{font-size:26px;line-height:1.34;font-weight:625;letter-spacing:-.5px}
-.gate p,.prefs p{color:var(--muted);line-height:1.65;margin-top:8px}
+.markTile{width:44px;height:44px;margin-bottom:17px}
+.gate h1,.prefs h1{font-size:22px;line-height:1.35;font-weight:620;letter-spacing:-.4px}
+.gate p,.prefs p{color:var(--muted);line-height:1.55;margin-top:6px}
 .tokenLine,.optionRow{justify-content:space-between}
-.tokenLine{margin:30px 0 9px;gap:10px}
+.tokenLine{margin:24px 0 8px;gap:10px}
 .textLink{gap:3px;font-size:13px;color:var(--link);font-weight:530}
 .textLink:hover{text-decoration:underline;text-underline-offset:3px}
 .password{position:relative}
 .password>svg,.password button{position:absolute;color:var(--muted)}
 .password>svg{left:13px;pointer-events:none}.password button{right:5px}
-.password input{background:var(--card);height:44px;padding:0 44px 0 38px;font:14px var(--mono)}
-.password input::placeholder{opacity:.8;font:14px var(--typeface)}
-.remember{gap:9px;font-size:13px;width:fit-content;cursor:pointer;margin:17px 0 23px}
+.password input{background:var(--card);height:40px;padding:0 44px 0 38px;font:13px var(--mono)}
+.password input::placeholder{opacity:.8;font:13px var(--typeface)}
+.remember{gap:9px;font-size:13px;width:fit-content;cursor:pointer;margin:15px 0 19px}
 .remember [data-slot=checkbox]{border-radius:5px}
-.cta,.sample{width:100%;height:42px;font-size:14px;gap:8px}
+.cta,.sample{width:100%;height:38px;font-size:var(--ui-body);gap:8px}
 .cta{background:var(--accent);color:var(--on-accent);font-weight:620}
 .cta:hover{background:color-mix(in srgb,var(--accent) 92%,var(--fg))}
 .sample{margin-top:8px;color:var(--muted)}
 .sample svg,.cta svg{transition:transform .18s}
-.notice{margin:26px 0 20px;gap:6px;color:var(--muted);font-size:12px}
+.notice{margin:21px 0 18px;gap:6px;color:var(--muted);font-size:12px}
 .authError,.linkError{color:var(--error);font-size:13px}
 .authError,.retry{margin-bottom:15px;gap:10px}
 .linkError{position:fixed;z-index:20;top:55px;right:16px;padding:11px 14px;background:var(--raised);border-radius:12px;gap:12px;box-shadow:0 6px 24px #0002}
@@ -261,7 +265,7 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 
 /* Secondary navigation */
 .secondary{
-  --page-pad:clamp(22px,3vw,48px);
+  --page-pad:clamp(18px,2.5vw,40px);
   --reading-width:940px;
   --reading-inset:max(var(--page-pad),(100% - var(--reading-width))/2)
 }
@@ -274,12 +278,12 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .sectionRail{width:278px;flex-shrink:0;align-self:stretch}
 .secondaryMain{overflow:hidden;scrollbar-gutter:auto}
 .backToApp{width:calc(100% - 22px);margin:14px 11px 10px;min-height:31px;height:auto;border-radius:9px;padding:4px 10px;justify-content:flex-start;gap:10px;white-space:normal;text-align:left}
-.mailTitle,.docTitle{padding:17px var(--page-pad);min-height:70px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.mailTitle h1,.docTitle h1{font-size:22px;font-weight:620;line-height:1.35;margin-right:auto;letter-spacing:-.4px}
-.preferencesScroll{overflow:auto;height:100%;padding:clamp(24px,3.45vw,60px) var(--page-pad);scrollbar-gutter:stable}
+.mailTitle,.docTitle{padding:12px var(--page-pad);min-height:58px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mailTitle h1,.docTitle h1{font-size:var(--page-title);font-weight:620;line-height:1.35;margin-right:auto;letter-spacing:-.4px}
+.preferencesScroll{overflow:auto;height:100%;padding:clamp(22px,2.55vw,40px) var(--page-pad);scrollbar-gutter:stable}
 .preferencesScroll .prefs{animation:categoryIn .14s ease-out}
 @keyframes categoryIn{from{transform:translateY(4px)}}
-.preferencesScroll .prefs>h1+.optionRow{margin-top:30px}
+.preferencesScroll .prefs>h1+.optionRow{margin-top:24px}
 .prefSearch{display:flex;align-items:center;color:var(--muted);gap:9px;background:var(--hover);margin:0 13px 12px;border-radius:20px;padding:9px 13px}
 .prefSearch input{min-width:0;flex:1;outline:none;font-size:13px;color:var(--fg)}
 .settingsNav{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:3px;padding:0 10px 14px}
@@ -294,13 +298,14 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
  .preferences .optionRow .rowText{flex:1 1 175px}
 }
 /* Preferences */
-.prefs{max-width:900px;margin:0 auto;padding-bottom:18px}
-.prefs h2{font-weight:600;font-size:16px;margin:36px 0 16px}
-.optionRow{gap:22px;padding:15px 0;min-height:65px;border-top:1px solid var(--line)}
+.prefs{max-width:780px;margin:0 auto;padding-bottom:16px}
+.prefs h2{font-weight:600;font-size:14px;margin:32px 0 13px}
+.optionRow{gap:18px;padding:12px 0;min-height:56px;border-top:1px solid var(--line)}
 .rowText{min-width:0;font-weight:530;overflow-wrap:anywhere}
 .preferences .optionRow>.picker{flex-shrink:0;max-width:100%}
-.rowText p{font-weight:400;margin-top:2px;font-size:13px}
-.optionRow>.picker,.fontName,.colorEntry{border-radius:22px;box-shadow:none;background:transparent;font-size:14px}
+.cacheTick{flex:none;color:var(--muted);padding-inline:12px;font-size:var(--ui-body)}
+.rowText p{font-weight:400;margin-top:3px;font-size:12.5px}
+.optionRow>.picker,.fontName,.colorEntry{border-radius:22px;box-shadow:none;background:transparent;font-size:var(--ui-body)}
 .wide,.fontName{width:202px;justify-content:flex-start}
 .wide svg:last-child{margin-left:auto}
 .fontName{padding-inline:12px;border-color:var(--line);font-family:system-ui}
@@ -321,11 +326,11 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .calendarMenu .rdp-week{margin-top:var(--calendar-gap)}
 .calendarMenu button{border-color:transparent}
 .calendarMenu button:hover:enabled{background:var(--hover);color:var(--fg)}
-.fontMenu{width:min(344px,90vw);font:14px system-ui;overflow:hidden}
+.fontMenu{width:min(344px,90vw);font:13px system-ui;overflow:hidden}
 .fontMenu [data-slot=command-input]{outline:none}
 .fontMenu [data-slot=command-input-wrapper]{height:42px}
 .fontMenu [data-slot=command-list]{padding:5px;max-height:clamp(100px,calc(var(--radix-popover-content-available-height) / var(--ui-zoom) - 54px),320px);overscroll-behavior-y:contain}
-.fontMenu [data-slot=command-item]{min-height:34px;padding:6px 9px;gap:8px;border-radius:7px;cursor:pointer}
+.fontMenu [data-slot=command-item]{min-height:32px;padding:6px 9px;gap:8px;border-radius:7px;cursor:pointer}
 .fontMenu [data-slot=command-item] small{display:block;color:var(--muted);font-size:11px}
 .fontFailure{padding:6px 10px;font-size:12px;color:var(--muted)}
 @media (forced-colors:active){:focus-visible{outline:2px solid Highlight!important}}
@@ -339,7 +344,7 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
  .rail .navItem{gap:8px;padding-inline:8px;font-size:13px}
 }
 .shell :is(.navItem,.backToApp,.devNav button,.txMenu button,.roomRail button,.devFile){
-  color:var(--nav-fg);font-size:13px
+  color:var(--nav-fg);font-size:var(--ui-body)
 }
 .shell :is(.navItem,.backToApp,.devNav button,.txMenu button,.roomRail button,.devFile):is([aria-current]:not([aria-current=false]),:hover,:focus-visible),
 .userInfo:hover{color:var(--fg)}
@@ -351,8 +356,8 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .prefsActions{gap:12px;margin:22px 0}
 .prefsActions .textLink{margin-left:auto}
 .prefsActions span{font-size:13px;color:var(--muted)}
-.modes{height:auto;gap:14px;padding:0;background:none;flex-shrink:0}
-.mode{position:relative;width:84px;height:59px;border-radius:11px;background:var(--hover);padding:7px;transition:background-color .18s,transform .18s}
+.modes{height:auto;gap:12px;padding:0;background:none;flex-shrink:0}
+.mode{position:relative;width:76px;height:54px;border-radius:11px;background:var(--hover);padding:7px;transition:background-color .18s,transform .18s}
 .mode[data-state=active]{border-color:transparent;box-shadow:none;background:color-mix(in srgb,var(--accent) 28%,var(--bg))}
 .mini{display:flex;flex-direction:column;gap:5px;align-items:flex-end;position:relative;width:100%;height:100%;padding:6px;border-radius:5px;overflow:hidden;box-shadow:0 1px 4px #0002;background:#fff}
 .mini:before{content:'';position:absolute;width:22%;height:100%;left:0;top:0;background:#81818129;border-right:1px solid #8883}
@@ -379,7 +384,7 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 :root:not(.dark) .resourceIcon{background:#282b33;border-radius:6px;padding:2px}
 .trendOption{display:inline-flex;align-items:center;gap:8px}
 .trendOption>span{display:inline-flex;align-items:center;gap:4px}
-.prefs .historyHint{font-size:13px;line-height:1.6;color:var(--muted);margin:4px 0 18px}
+.prefs .historyHint{font-size:12.5px;line-height:1.6;color:var(--muted);margin:4px 0 18px}
 .trendOption svg.lucide{color:var(--error);opacity:1;width:16px;height:16px;stroke-width:2.6}
 .trendOption svg.lucide.positive{color:var(--mint)}
 

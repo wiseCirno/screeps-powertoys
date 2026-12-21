@@ -149,45 +149,53 @@ function Quantity({value,change,limit}){
   </div>
 }
 
-// Subscribe only during a user-requested route check. Never send a second
-// command on reconnect or pass console output from another request to the UI.
-function RouteProbe({account,shard,query,done}){
+// Subscribe only for this probe. Do not resend on reconnect or consume
+// console output that belongs to another request.
+function RouteProbe({account,shard,query,done,paused}){
   const sent=useRef(false)
+  const finish=result=>done(current=>current?.query===query?result:current)
   const {state}=useLive(account,shard,null,false,packet=>{
     if((packet.shard??packet.messages?.shard??shard)!==shard)return
     const results=packet.messages?.results
     for(const line of Array.isArray(results)?results:[results]){
       const result=routeResult(query,line)
-      if(result){done(result);break}
+      if(result){finish(result);break}
     }
   })
   useEffect(()=>{
-    const timer=setTimeout(()=>done({error:'txCheckFailed'}),20000)
+    const timer=setTimeout(()=>finish({error:'txCheckFailed'}),20000)
     return ()=>clearTimeout(timer)
-  },[done])
+  },[done,query])
   useEffect(()=>{
-    if(['denied','limited','network','streamLimit'].includes(state))done({error:state})
-    if(state!=='streamLive'||sent.current)return
+    if(['denied','limited','network','streamLimit'].includes(state))finish({error:state})
+    if(paused||document.hidden||state!=='streamLive'||sent.current)return
     sent.current=true
     request('console_run',{session:account.session,shard,expression:query.expression})
-      .catch(error=>done({error}))
-  },[state,query,account,shard,done])
+      .catch(error=>finish({error}))
+  },[state,query,account,shard,done,paused])
   return null
 }
 
-function Depth({book,selected,onChoose,refresh,op,home,quantity,account,shard}){
+function Depth({book,selected,onChoose,refresh,op,home,quantity,account,shard,paused}){
   const qty=Number(quantity),listing=isListing(op),asks=op==='buyNow'||op==='askOrder'
   const [scan,setScan]=useState(null),[only,setOnly]=useState(false)
   const routes=scan?.routes
   const connected=routes&&book.rows.filter(o=>routes.get(o.room))
   const rows=only&&routes?connected:book.rows
-  function check(){
-    const query=routeQuery(home,book.rows,selected,crypto.randomUUID().replaceAll('-',''))
-    setOnly(false)
-    if(account.demo){
-      setScan({tick:100,routes:new Map(query.rooms.map(room=>[room,room!=='W3S2']))})
-    }else setScan({query})
-  }
+  // Depth is keyed by terminal, operation, resource and refresh revision.
+  // Debounce browsing and only recheck an order outside the bounded first batch.
+  const checkable=!listing&&!!home&&book.rows.length>0
+  useEffect(()=>{
+    if(!checkable||paused||scan?.query||scan?.error)return
+    const choice=book.rows.find(o=>o.id===selected)
+    if(routes&&(!choice||routes.has(choice.room)))return
+    const timer=setTimeout(()=>{
+      const query=routeQuery(home,book.rows,selected,crypto.randomUUID().replaceAll('-',''))
+      if(account.demo)setScan({tick:100,routes:new Map(query.rooms.map(room=>[room,room!=='W3S2']))})
+      else setScan({query})
+    },300)
+    return ()=>clearTimeout(timer)
+  },[checkable,paused,scan,book.rows,selected,home,account.demo])
   const quoteFee=o=>home&&Number.isSafeInteger(qty)&&qty>0&&o.amount>=qty?
     num(freight({home,other:o.room,amount:qty,pays:true})):'—'
   return <Card className={'txBook'+(listing?' txPriceBook':'')}>
@@ -195,10 +203,9 @@ function Depth({book,selected,onChoose,refresh,op,home,quantity,account,shard}){
       {book.at&&<small>{stamp(book.at,true)}</small>}
       <IconButton icon={RefreshCw} label={t('refresh')} disabled={book.busy} onClick={refresh}/>
     </div>
-    {!listing&&home&&book.rows.length>0&&<div className="txRoutes">
-      {scan?.query&&<RouteProbe account={account} shard={shard} query={scan.query} done={setScan}/>}
-      <Button size="sm" variant="secondary" onClick={check} disabled={!!scan?.query} title={t('txCheckHint')}>
-        {scan?.query?<LoaderCircle className="animate-spin"/>:<Link2/>}{t('txCheck')}</Button>
+    {checkable&&<div className="txRoutes">
+      {scan?.query&&<RouteProbe account={account} shard={shard} query={scan.query} done={setScan} paused={paused}/>}
+      {!routes&&!scan?.error&&<span role="status"><LoaderCircle size={14} className="animate-spin"/>{t('txCheck')}</span>}
       {routes&&<><Button size="sm" variant="ghost" aria-pressed={only} onClick={()=>{
         if(!only&&selected&&!connected.some(o=>o.id===selected))onChoose(null)
         setOnly(!only)
@@ -356,7 +363,7 @@ export default function Terminal({account,shard,asset,paused,onBack}){
         <p>{t(account.demo?'txSample':'txPermission')}</p>
       </Card>
       <div className="txAside">
-        {trading&&<Depth key={JSON.stringify([op,depot?.room,bookKey,receipt?.at])} account={account} shard={shard} op={op} home={depot?.room} quantity={quantity} book={depth} selected={selected} onChoose={o=>{
+        {trading&&<Depth key={JSON.stringify([account.session,shard,op,depot?.room,bookKey,receipt?.at])} account={account} shard={shard} op={op} home={depot?.room} paused={paused||mine.busy} quantity={quantity} book={depth} selected={selected} onChoose={o=>{
           if(listing)setPrice(String(o.price))
           order(o?.id||'');fail('')
         }} refresh={()=>{order('');update(n=>n+1)}}/>}

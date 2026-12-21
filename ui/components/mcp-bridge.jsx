@@ -47,7 +47,7 @@ export default function McpBridge({user,shard}){
         const verify=()=>call('verify',{id})
         let reply
         try{
-          const result=await executeTool({user,shard,approve,verify,active:valid},params.name,params.arguments||{})
+          const result=await executeTool({id,user,shard,approve,verify,active:valid},params.name,params.arguments||{})
           reply={id,result:{shard,...result}}
         }catch(e){
           let error=typeof e==='string'?e:'Desktop operation failed'

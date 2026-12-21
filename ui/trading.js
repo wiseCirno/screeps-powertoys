@@ -54,7 +54,7 @@ export function matchingOrders(data,type,op,id){
     .sort((a,b)=>(side==='sell'?a.price-b.price:b.price-a.price)||b.amount-a.amount)
 }
 
-// One bounded, read-only console query per explicit check. Deduplicate
+// One bounded, read-only console query per probe. Deduplicate
 // destinations and include the current selection even on a very deep book.
 export function routeQuery(home,rows,selected,nonce){
   if(!roomName(home)||!/^[a-f0-9]{32}$/.test(nonce))throw 'invalid'

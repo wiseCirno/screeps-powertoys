@@ -29,6 +29,9 @@ function ink(hex){
 }
 export function paint(theme,values){
   const root=document.documentElement
+  const dark=colors({...theme,mode:'dark'},true)
+  for(const key of ['bg','fg','accent'])root.style.setProperty('--map-'+key,dark[key])
+  root.style.setProperty('--map-on-accent',ink(dark.accent))
   root.style.colorScheme=values.mode
   root.dataset.theme=values.mode
   root.dataset.motion=theme.motion?'on':'off'

@@ -1,4 +1,4 @@
-export const worldPages=['roomsWorld','conflicts','territories']
+export const worldPages=['roomsWorld','conflicts','territories','invasion']
 export const marketPages=['quotes','market']
 export const pages=['overview',worldPages[0],marketPages[0],'terminal','chat','docs','mcp','console']
 // Existing shortcuts still open their exact destination within each section.

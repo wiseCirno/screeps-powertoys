@@ -5,6 +5,9 @@ import {num} from './common.js'
 import {createReads,eachLimit} from './reads.js'
 import {Snapshots,lifetime} from './snapshots.js'
 import {terrainFor} from './room-grid.js'
+import {terrainCache} from './map-terrain.js'
+import {mapEpoch} from './map-cache.js'
+import {cacheRoomObjects} from './map-layout.js'
 import {roomSnapshot} from './logic.js'
 import {overview,market,ledgerView,sharedMap} from './data.js'
 import {createBookCache,createFeed,retainQuotes,mergeDetail} from './market-feed.js'
@@ -17,28 +20,28 @@ export const stored=key=>localStorage.getItem('atlas.'+key)
 export const save=(key,value)=>localStorage.setItem('atlas.'+key,value)
 let auth,feed,sharing
 const reads=createReads(async(account,shard,kind,arg)=>{
+  const epoch=kind==='objects'?mapEpoch(shard):null
   const data=await request('read',{session:account.session,shard,kind,arg})
-  return kind==='objects'?{...data,receivedAt:Date.now()}:data
+  if(kind!=='objects')return data
+  if(data.objects?.length&&epoch===mapEpoch(shard))cacheRoomObjects(shard,arg,data.objects)
+  return {...data,receivedAt:Date.now()}
 })
 export function worldRead(account,shard,kind,rooms,active){
-  return reads.read(account,shard,kind,rooms,{priority:0,active})
+  return reads.read(account,shard,kind,rooms,{priority:0,active,generation:kind.startsWith('map')?mapEpoch(shard):0})
 }
 export function terminalRead(account,shard,kind,arg,force=false,active){
   return reads.read(account,shard,kind,arg,{force,priority:kind==='objects'?2:3,active})
 }
 export async function roomTerrain(account,shard,name,force=false){
-  const prefix=account.profile.id+'.'+shard
-  const tiles=terrain.get(prefix)
-  if(tiles?.[name])return tiles[name]
-  const config={...policy(account,force),minutes:1440}
-  const result=await cache.read(prefix+'.terrain.'+name,config,async()=>{
-    const response=await reads.read(account,shard,'terrain',name,{priority:3})
+  const found=force?new Map():await terrainCache.read(shard,[name])
+  await terrainCache.fill(shard,[name],found,async()=>{
+    const response=await reads.read(account,shard,'terrain',name,{priority:3,generation:mapEpoch(shard)})
     const raw=terrainFor(response?.terrain,name)
     if(!raw)throw 'incomplete'
-    return {at:Date.now(),raw}
+    return new Map([[name,raw]])
   })
-  if(tiles)tiles[name]=result.raw
-  return result.raw
+  if(!found.has(name))throw 'incomplete'
+  return found.get(name)
 }
 export function changedTerminals(account,shard,quote){
   for(const room of [quote.home,quote.destination]){
@@ -46,7 +49,7 @@ export function changedTerminals(account,shard,quote){
   }
   reads.invalidate(account,shard,'time')
 }
-const cache=new Snapshots(),db=new Map(),terrain=new Map()
+const cache=new Snapshots(),db=new Map()
 export function retention(user){return lifetime(stored('minutes.'+user.profile.id))}
 function policy(user,force=false){
   const minutes=retention(user)
@@ -151,11 +154,11 @@ export function clearAccount(){
   if(auth)reads.clear(auth)
   auth=null;sharing=null;pendingLimit=null
   stopMarket()
-  cache.slots.clear();db.clear();terrain.clear()
+  cache.slots.clear();db.clear()
 }
 const preferences=key=>historyOptions(JSON.parse(stored(key)||'{}'))
-// Entries from 0.2 predate badges. Keep the old view onscreen during its one-time refresh.
-const currentMap=data=>!data.owners||data.badgeVersion===1||Object.keys(data.badges||{}).length>0
+// Keep the old view onscreen while refreshing snapshots that lack map details.
+const currentMap=data=>!data.owners||!!(data.roomInfo&&data.badges)
 const currentOverview=data=>!data.account||Object.hasOwn(data.account,'badge')&&data.rooms.every(r=>r.powerStock!=null)
 export async function saveOptions(user,s,opt){
   if(user.demo)return
@@ -339,7 +342,7 @@ export function mountBoard(user,shard,page,notify){
     }
   }
 }
-async function load(record,account,s,page,force){
+async function load(record,account,s,page,force,mapRead){
   const call=gateway(account,s,force)
   const progress=(n,total)=>{record.progress=num(n)+(total?' / '+num(total):'')}
   const key=account.profile.id+'.'+s
@@ -361,11 +364,8 @@ async function load(record,account,s,page,force){
     return result
   }
   if(page==='overview'){
-    if(!terrain.has(key))terrain.set(key,{})
-    const map=()=>cache.read(key+'.conflicts',{...policy(account,force),valid:currentMap},scan)
-    const tiles=terrain.get(key)
-    for(const room of record.data?.rooms||[])if(room.terrain)tiles[room.name]??=room.terrain
-    const result=await overview(call,tiles,map,progress,partial=>{
+    const map=()=>mapRead||cache.read(key+'.conflicts',{...policy(account,force),valid:currentMap},scan)
+    const result=await overview(call,{},map,progress,partial=>{
       if(!record.data&&partial.rooms.length)record.preview={...partial,preview:true}
     })
     if(auth===account)publishOverview(account,s,result).catch(()=>{})
@@ -397,10 +397,10 @@ export function roomDirectory(user,shard){
   const home=cache.slots.get(key+'.overview')
   return {overview:home?.data||home?.preview,map:cache.slots.get(key+'.conflicts')?.data}
 }
-export async function toolSnapshot(user,shard,page,force=false){
+export async function toolSnapshot(user,shard,page,force=false,mapRead){
   if(auth!==user)throw 'cancelled'
   const key=user.profile.id+'.'+shard+'.'+page
-  const data=await cache.read(key,viewOptions(user,shard,page,force),record=>load(record,user,shard,page,force))
+  const data=await cache.read(key,viewOptions(user,shard,page,force),record=>load(record,user,shard,page,force,mapRead))
   if(!data||auth!==user)throw 'cancelled'
   return page==='quotes'?latestQuotes(user,shard,data):data
 }

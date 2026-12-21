@@ -1,29 +1,30 @@
-.mcpPage{display:grid;gap:18px;font-size:14px}
+.mcpPage{display:grid;gap:var(--panel-gap)}
 .mcpPage>*,.mcpPage section{min-width:0}
 .mcpPage header,.mcpActions,.operation summary,.operation form,.operation label,.mcpStats span{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.mcpPage header h1{font-size:24px;font-weight:650;margin-right:auto}
-.mcpPage header h2{font-size:17px;font-weight:600;margin-right:auto}
+.mcpPage header h1{font-size:var(--page-title);font-weight:620;margin-right:auto}
+.mcpPage header h2{font-size:var(--panel-title);font-weight:600;margin-right:auto}
 .mcpPage p,.mcpPage small,.mcpStats span{color:var(--muted);line-height:1.6;font-size:13px}
 .mcpPage>p{margin-top:-10px}
 .mcpPage [role=alert]{color:var(--link)}
 .mcpState{display:flex;align-items:center;gap:7px;font-weight:500}
 .mcpState:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .mcpState[data-on=true]:before{background:var(--mint)}
-.mcpStats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.mcpStats>div,.mcpSetup{background:var(--card);border-radius:12px;padding:18px 20px}
-.mcpStats span{gap:8px}
-.mcpStats svg{width:17px;height:17px;color:var(--link)}
-.mcpStats strong{display:block;font-size:18px;font-weight:600;margin:6px 0 2px}
-.mcpSplit{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(385px,1fr);gap:22px;align-items:start;margin-top:6px}
+.mcpStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px}
+.mcpStats>div{display:grid;grid-row:span 3;grid-template-rows:subgrid;overflow-wrap:anywhere}
+.mcpStats>div,.mcpSetup{background:var(--card);border-radius:12px;padding:14px var(--panel-inset)}
+.mcpStats span{gap:6px;flex-wrap:nowrap;align-items:flex-start}
+.mcpStats svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--link)}
+.mcpStats strong{display:block;font-size:16px;font-weight:600;margin:4px 0 2px}
+.mcpSplit{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(385px,1fr);gap:18px;align-items:start;margin-top:6px}
 .mcpSplit header{min-height:35px}
 .mcpSplit>section:first-child header{margin-bottom:14px}
-.mcpSetup{display:flex;flex-direction:column;gap:13px;align-items:flex-start}
+.mcpSetup{display:flex;flex-direction:column;gap:11px;align-items:flex-start}
 .mcpSetup header,.mcpPage pre{width:100%}
 .mcpSetup .choice{margin:0;max-width:100%;min-width:0;overflow:visible;padding-block:1px}
 .mcpSetup .segmented{max-width:100%;height:auto;flex-wrap:wrap;overflow:visible}
 .mcpSetup .segmented button{font-size:13px;padding-inline:9px}
 .mcpSetup header code{color:var(--muted)}
-.desktopAccess{display:flex;align-items:center;justify-content:space-between;gap:24px;background:var(--card);border-radius:12px;padding:16px 20px}
+.desktopAccess{display:flex;align-items:center;justify-content:space-between;gap:24px;background:var(--card);border-radius:12px;padding:13px var(--panel-inset)}
 .desktopAccess p{margin:4px 0 0}
 .mcpSplit h3{margin:20px 0 8px;color:var(--muted);font-size:13px;font-weight:500}
 .operation[data-write=true] summary span{color:var(--link);background:color-mix(in srgb,var(--accent) 14%,transparent)}
@@ -38,14 +39,14 @@
 .mcpSetup small{overflow-wrap:anywhere}
 .mcpPage pre{padding:14px;border-radius:8px;overflow:auto;max-height:330px;background:var(--chrome);font:12px/1.7 var(--mono);user-select:text}
 .mcpPage small svg{display:inline;vertical-align:middle;color:var(--mint)}
-.operation{border-radius:10px;margin:10px 0;overflow:hidden;background:var(--card)}
-.operation summary{cursor:pointer;padding:16px;flex-wrap:nowrap}
+.operation{border-radius:10px;margin:8px 0;overflow:hidden;background:var(--card)}
+.operation summary{cursor:pointer;padding:12px 14px;flex-wrap:nowrap}
 .operation summary:hover{background:var(--hover)}
 .operation summary span{font:600 11px var(--mono);padding:5px 7px;color:var(--mint);background:color-mix(in srgb,var(--mint) 13%,transparent);border-radius:5px}
-.operation summary b{font:600 14px var(--mono);margin-right:auto}
+.operation summary b{font:600 13px var(--mono);margin-right:auto}
 .operation summary svg{transition:transform .16s;flex-shrink:0}
 .operation[open] summary svg{transform:rotate(90deg)}
-.operation .opContent{padding:0 16px 16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.operation .opContent{padding:0 14px 14px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 .operation input{max-width:190px}
 @media(max-width:1150px){.mcpSplit{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:830px){.operation summary{flex-wrap:wrap}.mcpStats>div{padding:12px}.mcpStats strong{font-size:15px}}

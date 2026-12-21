@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod decorations;
 mod desktop;
 mod diagnostics;
 mod docs;
@@ -10,7 +11,9 @@ mod mcp;
 mod placement;
 mod replay;
 mod resize;
+mod room_actions;
 mod scripts;
+mod simulation;
 mod startup;
 mod trading;
 mod traffic;
@@ -48,6 +51,7 @@ struct Gateway {
     #[cfg(test)]
     profile_stub: Option<fn(&str) -> Reply>,
     session: Mutex<Session>,
+    simulation: Mutex<Option<simulation::Run>>,
     trades: trading::Desk,
     gate: traffic::Gate,
     stream: live::Subscription,
@@ -69,6 +73,7 @@ impl Gateway {
                 .build()
                 .expect("HTTP client"),
             session: Mutex::new(Session::default()),
+            simulation: Mutex::new(None),
             trades: trading::Desk::default(),
             gate: traffic::Gate::new(),
             stream: live::Subscription::default(),
@@ -172,6 +177,18 @@ impl Gateway {
             return Err(match data["error"].as_str() {
                 Some("user not found" | "invalid respondent" | "user not exist") => "notFound",
                 Some("access denied" | "unauthorized" | "invalid token") => "denied",
+                Some("name exists") => "roomNameTaken",
+                Some("invalid location" | "invalid room" | "invalid params")
+                    if endpoint.starts_with("game/create-") =>
+                {
+                    "roomSpot"
+                }
+                Some(
+                    "RCL not enough"
+                    | "not a controller owner"
+                    | "too many"
+                    | "flags limit exceeded",
+                ) => "roomLimit",
                 _ => "unavailable",
             }
             .into());
@@ -286,10 +303,23 @@ fn route(kind: &str, shard: &str, arg: &Value) -> Result<(String, Option<Value>)
         "time" => format!("game/time?shard={shard}"),
         "overview" => format!("user/overview?interval=180&statName=energyHarvested&shard={shard}"),
         "objects" if room(text) => format!("game/room-objects?shard={shard}&room={text}"),
+        "decorations" if room(text) => format!("game/room-decorations?shard={shard}&room={text}"),
         "history" if room(text) => {
             format!("game/room-overview?shard={shard}&room={text}&interval=180")
         }
         "terrain" if room(text) => format!("game/room-terrain?shard={shard}&room={text}&encoded=1"),
+        "flagName" => {
+            return Ok((
+                format!("game/gen-unique-flag-name?shard={shard}"),
+                Some(json!({"shard":shard})),
+            ))
+        }
+        "spawnName" => {
+            return Ok((
+                format!("game/gen-unique-object-name?shard={shard}"),
+                Some(json!({"shard":shard,"type":"spawn"})),
+            ))
+        }
         "recent" => format!("experimental/pvp?interval=45000&shard={shard}"),
         "map" | "activity" | "mapTerrain" | "mapMinerals" | "mapNodes" => {
             let (names, metric) = if kind != "activity" {
@@ -374,7 +404,10 @@ async fn sign_in(api: &Gateway, token: Secret, remember: bool, restoring: bool) 
         verified: true,
         inbox: None,
     };
-    Ok(json!({"session":session.id,"profile":profile,"remember":remember}))
+    let id = session.id;
+    drop(session);
+    api.simulation.lock().await.take();
+    Ok(json!({"session":id,"profile":profile,"remember":remember}))
 }
 
 #[tauri::command]
@@ -409,7 +442,10 @@ async fn resume(api: &Gateway) -> Reply {
                     inbox: None,
                     remember: true,
                 };
-                return Ok(json!({"session":session.id,"profile":profile,"remember":true}));
+                let id = session.id;
+                drop(session);
+                api.simulation.lock().await.take();
+                return Ok(json!({"session":id,"profile":profile,"remember":true}));
             }
         }
     }
@@ -456,6 +492,8 @@ async fn disconnect(api: &Gateway) -> Result<(), String> {
         id: session.id + 1,
         ..Default::default()
     };
+    drop(session);
+    api.simulation.lock().await.take();
     Ok(())
 }
 
@@ -530,6 +568,9 @@ async fn read(
 ) -> Reply {
     if kind == "replay" {
         return replay::read(&api, session, &shard, &arg).await;
+    }
+    if kind == "decorationTexture" {
+        return decorations::texture(&api, session, &arg).await;
     }
     let (path, body) = route(&kind, &shard, &arg)?;
     if kind == "inbox" {
@@ -670,6 +711,10 @@ fn visit(app: tauri::AppHandle, url: String) -> Result<(), String> {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--room-simulation") {
+        simulation::child();
+        return;
+    }
     if mcp::command_line() {
         return;
     }
@@ -702,6 +747,8 @@ fn main() {
             logout,
             read,
             send_message,
+            room_actions::room_place,
+            room_actions::room_remove,
             live::live_open,
             live::live_close,
             live::live_rooms,
@@ -709,6 +756,7 @@ fn main() {
             live::memory_read,
             live::memory_edit,
             scripts::script_branches,
+            simulation::simulate,
             scripts::script_read,
             scripts::script_save,
             live::rate_window,

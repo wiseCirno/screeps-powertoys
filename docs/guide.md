@@ -5,7 +5,7 @@
 | View | What you can do |
 | --- | --- |
 | Overview | Check credits, CPU Unlocks, Pixels, Access Keys and monthly Expansion and Power ranks. Inspect GCL, GPL, room maps and 24-hour trends across owned and reserved rooms. |
-| World | Explore the World map, PvP rankings and Room rankings, inspect live rooms and open replays. |
+| World | Explore the World map, PvP rankings and Room rankings, inspect rooms and replays, or test room defenses in the local Invasion simulator. |
 | Market | Open Quotes to browse market data and trade. Open Personal data for cash flow, trade history and estimated margins. |
 | Transfer | Send a resource once to a room or a player on the selected shard. |
 | Messages | Search for a player, preview Markdown and exchange private messages across shards. |
@@ -31,15 +31,23 @@ Open **Settings** on the sign-in screen to adjust appearance, language and start
 3. **Remember me** is on by default. On Windows, a successful sign-in saves the token to the current user's local Windows Credential Manager. The app remembers the account ID and name with the credential and verifies the account before the first online read. Older saved credentials need one online check to upgrade. Uncheck the box on shared computers.
 4. PowerToys starts on the first shard with an owned room. Choose a different shard under Settings → General → Workspace, or return to Automatic. PowerToys finds reserved rooms from the shard map automatically. Turning off **Remember me** deletes the credential and keeps this session active. **Sign out** clears both the session and the credential. Closing the window keeps a remembered login. If the server is unavailable, retry or forget the saved login.
 
-The Rust gateway sends the full token only to Screeps via HTTPS or its secure WebSocket. The embedded confirmation page receives only the eight-character token prefix. Session-only tokens stay in memory until disconnect or exit. The dashboards use read access, including a POST for map statistics. Sending messages, confirming Terminal actions, running console commands and applying Memory edits can change your game. Committing a script updates the selected branch on the server and can change the running bot. Settings are local. The automatic dashboard cache includes the displayed transactions. Separate archives for transactions and quotes are optional. Both are stored locally without additional encryption. Disable them and save before sharing a machine. Signing out does not revoke a token or delete saved preferences. Revoke tokens on Screeps.
+The Rust gateway sends the full token only to Screeps via HTTPS or its secure WebSocket. The embedded confirmation page receives only the eight-character token prefix. Session-only tokens stay in memory until disconnect or exit. The dashboards use read access, including a POST for map statistics. Creating or removing flags and construction sites, demolishing structures, sending messages, confirming Terminal actions, running console commands and applying Memory edits can change your game. Committing a script updates the selected branch on the server and can change the running bot. Settings are local. The automatic dashboard cache includes the displayed transactions. Separate archives for transactions and quotes are optional. Both are stored locally without additional encryption. Disable them and save before sharing a machine. Signing out does not revoke a token or delete saved preferences. Revoke tokens on Screeps.
 
 ## Live rooms and console
 
 - Overview and World use the [Screeps renderer](https://github.com/screeps/renderer). A loading placeholder remains until terrain, room data and WebGL are ready. Hover over Replay for connection status and tick. In **World**, use the wheel, pinch or +/− to scale the entire room from 40% to 500%. Hover to highlight a tile. Drag with the left or middle mouse button to pan. Right-click menus are disabled on the maps. Click an outside edge to open the neighboring room.
+- Click a tile to inspect its objects. Buildings open first and you can expand the rampart underneath. Creep body dots follow the actual part order. Dark areas show damage and outlined parts have boosts. Hover or focus a dot to see the part, hits and boost.
+- The lower-left tools in a live room are **View / Pan**, **Create flag** and **Construct**. For a flag, click a tile and choose a name and two colors. For construction, choose an available structure and a tile. Counts include existing sites. Review the shard, room and coordinates before confirming. Press Esc to cancel. The demo simulates placements until sign-out. Replay is read-only.
+- Select a tile and use the object's own **Delete flag**, **Cancel construction** or **Demolish structure** button. Expand a secondary object first if the tile is shared. Check the room, coordinates and object. Demolition also requires typing the room name and pressing the confirmation button. Wait for the room to update. Check the game before repeating any request with an uncertain outcome.
+- Room controls, the room background and the world map menu use the dark colors of your chosen theme. Live rooms and previews can load player decorations using `game/room-decorations`. The app fetches supported PNG and SVG textures from the Screeps decorations bucket without sending the game token. Missing layers are skipped. Historical archives omit current decorations.
 - **Replay** becomes available after two frames. It plays up to 60 recently received frames from memory. Pause, step or scrub, then select **Live** to catch up. Changing rooms starts a new recording.
-- **World → World map** centers on the first home on your shard. Pick a home or reservation in the sidebar, or enter a room name. Drag to pan, pinch or scroll to zoom, and click a room to enter. Select **World map** on the left to return to the map. The map starts at 63%. Each +/− step changes the scale by nine points. Terrain remains visible at every level. Hover over a room to see its name, owner and control level.
-- The upper-right picker switches between **Room control**, **Minerals**, **Terminal network** and **Room layouts** without moving the view. Circular mineral badges use color and a letter to identify the mineral. Size indicates density. Hover for the exact density. White nodes are active, amber nodes are damaged but active and red nodes are regrowing. Blue lines join adjacent active nodes. Hover to see hits. Node data refreshes about every 30–45 seconds while the layer is open. Check connectivity again at trade time.
-- At 45% and above the map overlays roads, structures and other room objects. **Room layouts** hides badges to show these pixels clearly. Up to 640 visible rooms closest to the center share a WebSocket connection. Leaving the map stops layout subscriptions.
+- **World → World map** starts at 63% on the first home and remembers the center and zoom on this device per account and shard. Drag to pan, pinch or scroll to zoom, and click a room to enter. Select **World map** to return. Each +/− step changes the scale by nine points. Use the crosshair to recenter on your first home. Hover over a room to see the owner or reservation, level, Power status and any available controller sign.
+- Hover over a room in the sidebar to edit its nickname or pin it above the other rooms. Search by nickname or room code. Clear the nickname field and apply to remove it. Pins and nicknames are local to this account and shard.
+- The upper-right picker offers **None**, **Room control** (default), **Minerals** and **Terminal network** without moving the view. Circular mineral badges use color and a letter to identify the mineral. Size indicates density. Hover to see the mineral name and density (Low, Moderate, High or Ultra). White nodes are active, amber nodes are damaged but active and red nodes are regrowing. Blue lines join adjacent active nodes. Hover to see hits. Node data refreshes about every 30–45 seconds while the layer is open. Check connectivity again at trade time.
+- In **Settings → Map cache**, adjust each lifetime separately. The defaults are 3 months (90 days) for terrain, forever for mineral type, density and fixed mineral and energy sources, 1 hour for player structures and 1 day for NPC strongholds. The world map, rooms and previews share local terrain by shard across restarts.
+- At 45% zoom and above, visible rooms receive live layouts. The map can show known fixed structures from cache first. The map feed groups a player's creeps and buildings together, so unclassified points stay live only. Player creeps update each tick and their positions are never saved to disk.
+- **Force refresh map** in the lower right invalidates the current shard's map cache, refreshes ownership, signs, terrain, minerals and terminal nodes, and reconnects the visible layout stream. Nearby sectors load first. Distant tiles refresh when you pan to them. Your position, zoom and selected layer stay the same.
+- At 45% and above the map overlays roads, structures and other room objects. **None** hides badges to show these pixels clearly. Up to 640 visible rooms closest to the center share a WebSocket connection. Leaving the map stops layout subscriptions.
 - Click a building, unit or resource to show its details in the upper right. The selection ring and details follow the current frame. Click × to clear the selection. Creeps appear after spawning.
 - **Developer tools** opens on Console. Use the sidebar to switch tools without losing the current drafts or log history. **Back to app** returns to your previous dashboard.
 - **Script** loads existing branches and modules. Select a text module and edit the JavaScript. Ctrl+S opens review. **Commit to branch** explicitly sends changes. The [Screeps code API](https://docs.screeps.com/commit.html) writes the whole branch, so PowerToys reads the latest modules again, stops on a conflicting edit to this module and keeps other modules, including binary files, intact. Avoid concurrent deployments during the final read and write. Changes to the active branch affect the running bot.
@@ -48,6 +56,19 @@ The Rust gateway sends the full token only to Screeps via HTTPS or its secure We
 - Ordinary keys use the Memory endpoint. Names containing a literal dot, such as `Worker.1`, require POST `user/console` for a fixed assignment that checks the original value again in the game tick. The app never replaces the root. A queued change can still be rejected or overwritten by the game. Refresh after the next tick to verify.
 - The live connection is foreground-only. The app does not send scripts, logs, console commands or Memory to MCP or save them in dashboard archives.
 - On an API limit, use the prompt above your avatar. For one-click confirmation, enable **Settings → General → One-click API limit approval** (off by default). This opens the [Screeps approval page](https://docs.screeps.com/auth-tokens.html) once per cooldown. Click Proceed on that page to request two hours without limits. Complete any required verification yourself. A failed write is never replayed.
+
+### Local invasion simulator
+
+1. Open **World → Invasion simulator** from a room or choose a room in the sidebar. To use another room, type its code and press Enter. The desktop app defaults to **Active script** for your own rooms. Starting or stepping for the first time reads the active World branch and a copy of the shard's Memory. Simulation actions never send game commands. If the read or script fails, you can explicitly select **Basic defense**. Demo and other players' rooms use basic defense.
+2. Pick a highlighted edge tile or choose a side and coordinates. Leave rampart HP blank for the room's original values, enter zero to remove all ramparts or enter a common HP value. Constructed walls retain their own HP.
+3. Click **+** next to the squads in the right panel. Deploy up to six squads of up to 36 creeps each. Use the A–F tabs to choose a mission, entry and preset for each squad. For example, send 36 attackers from the north while a claimer, a ranged guard and two healers approach the controller from the east. A full squad aims for a 6×6 square on open terrain and spreads out at bottlenecks. Each editable creep needs MOVE and at most 50 parts. A controller squad needs CLAIM. A base squad needs an attack or dismantling part.
+   - Draw up to 24 ordered waypoints per squad on interior tiles free of natural walls. Finish with Esc or the completion button. Undo, click an individual coordinate to remove it, or clear the current route.
+   - Colored lines connect the waypoints. The planner finds the paths between them. A claimer or an offensive lead must get within one tile to advance. Squads with no remaining waypoints pursue their mission directly.
+4. Start, pause, advance one tick or change speed from 1 to 20 ticks per second in the right panel. The sidebar shows each attacker's HP. The dashed ring marks the current objective. Select a creep to see ranged reach in blue (3 tiles), melee reach in red (1 tile) or dismantling reach in yellow (1 tile without melee). Broken parts do not count. Toggle the panel at the top right. Zoom with the wheel or a pinch, pan by dragging, or click an object to inspect it before or during combat. Reset reuses the same room, initial script and Memory for comparisons. Refresh reads a new snapshot. Leaving the simulator discards the copies.
+
+If all squads target the controller, the first successful `attackController` wins. When any squad targets the base, blocking upgrades supports the attack. Victory requires destroying all towers and spawns within 1,500 ticks. If neither exists, other core structures become targets. Switch tabs during combat to inspect route progress, structure damage and individual HP. See [attack tactics](assault.md).
+
+Your script runs in a separate local V8 process. Each tick the open-source Screeps room processor resolves spawning, movement, hauling, combat, repairs, building and safe mode. The simulation uses one room and a local pathfinder. Other rooms, external reinforcements, live market data, remote segments and inter-shard data are unavailable. Room and script reads may also differ in time. Use this to compare setups. Actual battles may play out differently.
 
 ## Desktop
 
@@ -104,6 +125,8 @@ Threads, drafts and local read indicators live only in the current session. Powe
 | Page | Screeps endpoints |
 | --- | --- |
 | Connection | `auth/me`, `game/shards/info` |
+| Removal in live rooms | POST `game/remove-flag` for your flag. Construction sites and structures use GET `game/room-objects` to verify the target and POST `game/add-object-intent` to request removal. |
+| Live room tools | POST `game/create-flag` or `game/create-construction` after confirmation. Flags and spawns also use POST `game/gen-unique-flag-name` and `game/check-unique-flag-name` or their `-object-name` equivalents. |
 | World map | POST `game/rooms` for terrain, POST `game/map-stats` for layers and WebSocket `roomMap2` for layouts. |
 | Live room / console | WebSocket events for rooms and console. POST user/console only for running commands. |
 | Script | GET user/branches and GET user/code to read. POST user/code only to commit. |
@@ -130,7 +153,7 @@ On the first overview sync, home rooms appear in batches while the shard scan lo
 
 **Market → Trade** opens a separate view for the selected resource. Enter a quantity, drag the slider or pick a percentage. Purchases use available capacity. Sales and transfers use stock. Direct deals also account for freight and order size. **Buy** and **Sell** each target one selected order at its quoted price. **Limit buy** and **Limit sell** create listings at your chosen price (up to three decimals). Only terminal resources are supported. Account items such as pixels are excluded. [Listing fees](https://docs.screeps.com/api/#Game.market.createOrder) are 5% of the order value. Check available stock, credits and competing bot actions first. Background market reads pause while the trading desk is open. The two sides share a single order book. If the server limits requests, a recent book may remain visible with its timestamp and a warning.
 
-**Check routes** uses one read-only console expression for up to 88 distinct order rooms, starting with your selection. **Connected** filters the book at the shown tick. Unmarked rooms were not checked. Orders and freight estimates alone cannot establish [terminal connectivity](https://docs.screeps.com/api/#Game.map.hasTerminalConnection). Direct deals and transfers check again in the execution tick. If disconnected, the draft stays open and the receipt can suggest other reachable terminals. Check stock and cooldown before submitting again.
+Direct buy and sell orders automatically check routes with a read-only console query for up to 88 distinct rooms. Changing your terminal, refreshing the order book or selecting an unchecked destination starts a new check. A failed check can be retried by refreshing the book. **Connected** filters the book at the shown tick. Unmarked rooms were not checked. Orders and freight estimates alone cannot establish [terminal connectivity](https://docs.screeps.com/api/#Game.map.hasTerminalConnection). Direct deals and transfers check again in the execution tick. If disconnected, the draft stays open and the receipt can suggest other reachable terminals. Check stock and cooldown before submitting again.
 
 **Review details** reads live data without writing. One confirmation is valid for 45 seconds. The native gateway checks the account, terminals and terms again, then sends a fixed, short-lived game command. The token's console permission allows arbitrary game commands outside this app. Grant it only if you use these features and protect the token. MCP transfers and trades require desktop tools and a separate confirmation in the app for each action. MCP clients cannot run arbitrary console commands.
 
@@ -152,9 +175,32 @@ When upgrading, quit the old desktop app from the tray, open the new build and r
 | API and CPU costs | `search_api`, `get_api`, `api_cpu`, `list_api` |
 | Rankings and replays | `room_rankings`, `player_rooms`, `pvp_rankings`, `player_battles` |
 | Sync, activity metrics and terminals | `refresh_data`, `account_ranks`, `room_activity`, `room_map`, `search_players`, `terminals`, `transport_cost` |
+| Local invasion tests | `invasion_setup`, `simulate_invasion` |
 | Market and finance | `market_quotes`, `order_book`, `market_chart`, `sale_picks`, `recipe`, `ledger`, `finance_summary` |
 | Private messages | `inbox`, `conversation` |
 | Requires approval | `transfer`, `trade`, `place_order`, `send_message` |
+
+**Compare defenses with MCP**
+
+Pass `groups` to `simulate_invasion` to coordinate several squads. Set `side`, `offset`, `mission`, `route` and either `preset` or `squad` inside each group only. Choose exits and interior waypoints (coordinates 1–48) to match your terrain. This example pairs four controller attackers with a 36-creep base assault.
+
+```json
+{"room":"W1N1","groups":[
+  {"mission":"controller","preset":"claim","side":"E","route":[[41,22],[35,16]]},
+  {"mission":"base","preset":"mass","side":"N","route":[[23,8]]}
+]}
+```
+
+1. Enable **Desktop tools**. Run `invasion_setup` with an owned room, for example `{"room":"W1N1"}`. The response includes towers, rampart HP, open offsets by side, boosts, editable squad templates and a `snapshotId`. The latest snapshot stays in memory for ten minutes or until the desktop connection closes. Omitting the ID requests a new snapshot and replaces the previous one. An invalid ID returns an error.
+2. Call `simulate_invasion` with the room and ID. The default is a four-creep ranged squad against your active World script. The first run with `defense: "active"` reads a local copy of the script and Memory. Subsequent runs using that snapshot start from the same copies in a fresh worker. To compare basic defense, repeat with `"defense":"basic"`. No script source, Memory contents or credentials are returned. No game commands are sent.
+3. Choose a preset or pass a `squad` array in entry order. Each string lists body parts in damage order. Repeated groups may have different boosts. Use one line per creep in the built-in tool form. For example, replace the ID in this request and select an open side.
+
+```json
+{"room":"W1N1","snapshotId":"REPLACE_ME","side":"N","ticks":1500,
+ "squad":["16*tough:XGHO2 24*work:XZH2O 10*move:XZHO2","16*tough:XGHO2 24*heal:XLHO2 10*move:XZHO2"]}
+```
+
+Use `offset` for the x coordinate on N/S or y on E/W. The default is the middle open tile on the first available side in N, E, S, W order. Optional `rampartHits` overrides rampart HP locally. Compare `firstTick`, `timeline`, `totals` and `hotspots`. Damage accumulates before repairs. Spawn completions include work already in progress. A timeout or a shorter tick limit leaves the result undecided. Each run simulates one room with the flags available in its snapshot. The separate `room_map` tool also returns nickname, pinned status and exits.
 
 Use `pvp_rankings` for player totals and `player_battles` for individual room contributions. Replay links target the room’s most recent clash. `list_api` filters by CPU tier or deprecation. The `action` class denotes the additional cost on success. Market studies use daily averages or locally sampled midpoints. Desktop tools reuse application caches and rate limits.
 

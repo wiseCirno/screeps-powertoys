@@ -7,33 +7,79 @@
 .roomRail svg,.objectStats h3 svg{width:16px;height:16px;color:var(--muted)}
 .roomRail button[aria-current=true]{background:var(--hover)}
 .roomRail button[aria-current=true] svg{color:inherit}
+.roomRailRow{position:relative}
+.roomRailRow [data-slot=button]>span{display:grid;min-width:0;flex:1}
+.roomRailRow bdi{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.roomRailRow bdi+b{color:var(--muted);font-size:11px}
+.roomRailActions{display:flex;position:absolute;right:4px;top:50%;transform:translateY(-50%);opacity:0;pointer-events:none}
+.roomRail .roomRailActions [data-slot=button]{min-height:26px;height:26px;width:26px;padding:5px;justify-content:center}
+.roomRailActions svg{width:14px;height:14px}
+.roomRailRow:is(:hover,:focus-within) .roomRailActions{opacity:1;pointer-events:auto}
+.roomRailRow:is(:hover,:focus-within)>button{padding-right:60px}
+.roomRailRow:is(:hover,:focus-within)>button small{display:none}
+@media(hover:none),(pointer:coarse){
+  .roomRailRow .roomRailActions{opacity:1;pointer-events:auto}
+  .roomRailRow>button[data-slot=button]{padding-right:60px}
+  .roomRailRow small{display:none}
+}
+.nicknameDialog[data-slot]{width:min(380px,100% - 30px);background:var(--raised);color:var(--fg)}
+.nicknameDialog form{display:grid;gap:16px}
 .roomsPage .secondaryMain{container-type:size}
+/* The picker is portalled to the document, outside the map surface. */
+.roomsPage .secondaryMain:has(>.worldPane:not([hidden]),>.roomDetail,>.roomPending,>.replayStatus,>.invasion),.menu.mapMenu,.roomDialog{
+  color-scheme:dark;--bg:var(--map-bg);--fg:var(--map-fg);--text:var(--fg);--accent:var(--map-accent);--on-accent:var(--map-on-accent);
+  --card:color-mix(in srgb,var(--fg) 4.5%,var(--bg));--raised:color-mix(in srgb,var(--fg) 6.5%,var(--bg));
+  --muted:color-mix(in srgb,var(--fg) 68%,var(--bg));--line:color-mix(in srgb,var(--fg) 11%,var(--bg));
+  --edge:color-mix(in srgb,var(--fg) 20%,var(--bg));--hover:color-mix(in srgb,var(--fg) 9.5%,var(--bg));
+  --link:color-mix(in srgb,var(--accent) 78%,var(--fg));--error:#ff9992;--mint:#74d5af;color:var(--fg)
+}
+.roomsPage .secondaryMain:has(>.worldPane:not([hidden]),>.roomDetail,>.roomPending,>.replayStatus,>.invasion){border-top-left-radius:0;background:var(--bg)}
+.menu.mapMenu{background:var(--raised)}
 .roomPending,.worldPane{flex:1;min-height:0;position:relative}
 .roomPending{background:var(--hover);margin:15px}
-.worldPane{color:#eee;background:#111216;overflow:hidden;isolation:isolate}
+.worldPane{color:var(--fg);background:var(--bg);overflow:hidden;isolation:isolate}
+.worldHighlight{position:absolute;pointer-events:none;background:#ffffff1c}
 .worldSurface{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:default;outline:none}
-.worldControls,.worldReadout,.worldHint{position:absolute;padding:5px;border-radius:10px;background:#202024ed;box-shadow:0 2px 12px #0003;color:#eaeaea;gap:4px;font-size:13px}
+.worldControls,.worldReadout,.worldHint{position:absolute;padding:4px;border-radius:10px;background:color-mix(in srgb,var(--card) 95%,transparent);box-shadow:0 2px 12px #0003;color:var(--fg);gap:4px;font-size:13px}
 .worldControls{right:16px;bottom:16px}
+.worldControls button[aria-busy=true] svg{animation:spin 1.2s linear infinite}
 .worldControls b{min-width:44px;text-align:center;font:13px var(--mono)}
-.worldReadout,.worldHint{left:16px;padding:10px 13px;gap:13px}
-.worldPicker.picker{position:absolute;top:16px;right:16px;background:#202024f2;color:#eee;box-shadow:0 2px 12px #0003;max-width:46%;padding:9px 13px;min-height:38px;height:auto;border-radius:10px}
-.worldPicker.picker:hover,.worldPicker.picker[data-state=open]{background:#343439}
-.worldReadout{top:16px;pointer-events:none;flex-wrap:wrap;max-width:calc(100% - 280px);gap:6px 12px;overflow-wrap:anywhere}
-.worldReadout b,.worldReadout span:last-child{font:550 13px var(--mono)}
-.worldReadout span{color:#d8d5cf}
-.worldReadout b:not(:first-of-type){color:#ffc49e}
+.worldHint{left:16px;padding:8px 11px;gap:10px}
+.worldPicker.picker{position:absolute;top:16px;right:16px;background:var(--card);color:var(--fg);box-shadow:0 2px 12px #0003;max-width:46%;padding:7px 12px;min-height:36px;height:auto;border:0;border-radius:9px}
+.worldPicker.picker:hover,.worldPicker.picker[data-state=open]{background:var(--hover)}
+.worldReadout{
+  top:0;left:0;z-index:2;pointer-events:none;padding:9px 12px;display:grid;gap:4px;
+  width:max-content;min-width:min(184px,100% - 16px);max-width:min(276px,100% - 16px);
+  max-height:calc(100% - 16px);overflow:hidden;overflow-wrap:anywhere;line-height:1.48;
+  font-size:12px;background:color-mix(in srgb,var(--raised) 94%,transparent);border-radius:8px;box-shadow:0 3px 15px #0005
+}
+.tipHeading,.signedBy,.roomPlayer{display:flex;align-items:center;gap:6px}
+.tipHeading b{font:600 13px var(--mono)}
+.tipHeading strong{font:500 11px var(--mono);background:#ffffff1a;border-radius:4px;padding:1px 5px}
+.tipHeading small{margin-left:auto;color:var(--muted)}
+.worldReadout>div>span:first-child,.roomSign>div>span:first-child{color:var(--muted);margin-right:4px}
+.roomPlayer{display:inline-flex;vertical-align:middle;max-width:100%;gap:4px;color:var(--fg)}
+.roomPlayer img{width:14px;height:14px;flex:none;border-radius:50%}
+.tipDivider,.roomSign{border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+.roomSign bdi{white-space:pre-wrap;overflow-wrap:anywhere}
+.roomSign .signedBy{justify-content:flex-end;margin-top:3px}
+.roomSign time{display:block;font-size:11px;text-align:right;color:var(--muted)}
+.roomsPage [data-density="1"],.powerLabel[data-enabled=false],.downgrade{color:var(--error)}
+.roomsPage [data-density="2"]{color:#ffe477}
+.roomsPage [data-density="3"],.powerLabel[data-enabled=true]{color:#83ef87}
+.roomsPage [data-density="4"]{color:#61efee}
 .worldReadout [data-status=nodeActive]{color:#94e3bc}
 .worldReadout [data-status=nodeDamage]{color:#ffce83}
 .worldReadout [data-status=nodeRepair]{color:#ff9b91}
-.worldHint{bottom:16px;color:#c4c4c4;max-width:calc(100% - 245px)}
-.worldHint button,.worldControls button{color:#eee}
-.worldHint button:hover,.worldControls button:hover{background:#ffffff16;color:white}
+.worldHint{bottom:16px;color:var(--muted);max-width:calc(100% - 270px)}
+.worldHint button,.worldControls button{color:var(--fg)}
+.worldHint button:hover,.worldControls button:hover{background:var(--hover);color:var(--link)}
 .roomDetail{position:relative;flex:1;display:flex;min-height:0;isolation:isolate}
 .replayStatus{margin:auto;display:grid;justify-items:center;gap:12px;padding:24px;text-align:center}
 .replayStatus p{color:var(--muted)}
 .replayStatus>div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .objectPane{
-  position:absolute;top:14px;right:16px;width:min(318px,100% - 92px);max-height:min(62%,540px);
+  position:absolute;top:14px;right:16px;width:min(274px,100% - 92px);max-height:min(100% - 28px,580px);
   display:flex;flex-direction:column;border-radius:12px;
   color:var(--fg);background:var(--card);box-shadow:0 3px 18px #0003
 }
@@ -42,19 +88,32 @@
 }
 .objectPane>.iconBtn{position:absolute;right:8px;top:7px;z-index:1}
 .objectStats{padding:0 14px 10px;overflow:auto;user-select:text;border-radius:inherit}
-.objectStats h3{position:sticky;top:0;background:var(--card);min-height:46px;padding-right:36px;overflow-wrap:anywhere;font:600 14px var(--mono);color:var(--link)}
+.objectStats h3{position:sticky;top:0;background:var(--card);min-height:41px;padding-right:36px;overflow-wrap:anywhere;font:600 13px var(--mono);color:var(--link)}
 .objectStats small{white-space:nowrap}
 .objectStats .resourceSymbol{white-space:normal;overflow-wrap:anywhere}
 .objectStats .resourceIcon{width:21px;height:21px}
 .objectStats dl>div:has(.resourceIcon){align-items:center;padding-block:4px}
-.objectStats>b{font-size:13px;overflow-wrap:anywhere}
-.objectStats dl>div{padding-block:6px;justify-content:space-between;align-items:baseline;flex-wrap:wrap;font:12px/1.5 var(--mono)}
+.objectStats dl>div{padding-block:3px;justify-content:space-between;align-items:baseline;flex-wrap:wrap;font:12px/1.5 var(--typeface)}
 .objectStats dt{color:var(--muted)}
-.objectStats dd{overflow-wrap:anywhere;text-align:right;max-width:100%;margin:0 0 0 auto}
+.objectStats dd{overflow-wrap:anywhere;text-align:right;max-width:100%;margin:0 0 0 auto;font-variant-numeric:tabular-nums}
+.objectStats .roomSign{font-size:12px;line-height:1.5;padding-block:10px 2px;margin-top:6px}
+.objectStats .roomPlayer{color:var(--link)}
+.tileObject,.objectStore,.creepBody{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.tileObject summary,.partsTitle,.partDetail{display:flex;align-items:center;gap:6px;font-size:12px}
+.tileObject summary{cursor:pointer;font:600 13px var(--mono);color:var(--link);overflow-wrap:anywhere;min-height:28px}
+.tileObject summary svg{width:15px;height:15px;flex:none}
+.tileObject[open] summary svg{transform:rotate(90deg)}
+.partsTitle{justify-content:space-between;font-weight:600;padding-bottom:3px}
+.partsTitle span{color:var(--muted);font:12px var(--mono)}
+.partsGrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px 3px;margin:5px 0 7px}
+.partsGrid button{display:grid;place-items:center;aspect-ratio:1;min-width:0;cursor:default;outline:0}
+.partsGrid button svg{width:100%;height:auto;display:block}
+.partsGrid button:is(:hover,:focus-visible){border-radius:50%;outline:1px solid var(--link);outline-offset:1px}
+.partDetail{font:11.5px/1.6 var(--mono);overflow-wrap:anywhere;color:var(--muted)}
+.partDetail i{width:9px;aspect-ratio:1;border-radius:50%;flex:none}
 @container (max-width:765px){
   .roomDetail:has(.playControls) .objectPane{top:72px;max-height:min(62%,100% - 86px)}
   .worldHint[data-hint=mapHint],.worldHint[data-hint=loading]{display:none}
-  .worldReadout{top:64px;max-width:calc(100% - 32px)}
   .worldPicker.picker{max-width:calc(100% - 32px)}
   .worldHint{bottom:68px;max-width:calc(100% - 32px)}
 }

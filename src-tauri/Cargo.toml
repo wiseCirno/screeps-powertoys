@@ -1,6 +1,6 @@
 [package]
 name = "screeps-powertoys"
-version = "0.8.1"
+version = "0.8.2"
 edition = "2021"
 rust-version = "1.88"
 
@@ -19,10 +19,11 @@ flate2 = "1"
 reqwest = { version = "0.12", features = ["json"] }
 tokio-tungstenite = { version = "0.28", features = ["native-tls"] }
 futures-util = { version = "0.3", features = ["sink"] }
-tokio = { version = "1", features = ["sync", "time", "rt", "net", "io-util"] }
+tokio = { version = "1", features = ["sync", "time", "rt", "net", "io-util", "process"] }
 
 zeroize = "1"
 getrandom = "0.3"
+v8 = "=158.1.0"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"

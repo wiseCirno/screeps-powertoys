@@ -8,7 +8,8 @@ use std::{
 
 pub static TOOLS: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("../../../ui/mcp-tools.json")).unwrap());
-pub const LIMIT: usize = 65536;
+// Six independent groups with up to 36 ordered, fully boosted bodies each.
+pub const LIMIT: usize = 256 * 1024;
 
 pub(super) fn validate(params: &Value) -> Result<&'static Value, String> {
     let spec = TOOLS
@@ -24,6 +25,11 @@ pub(super) fn validate(params: &Value) -> Result<&'static Value, String> {
         .unwrap_or(&empty)
         .as_object()
         .ok_or("Invalid arguments")?;
+    validate_fields(schema, args)?;
+    Ok(spec)
+}
+
+fn validate_fields(schema: &Value, args: &serde_json::Map<String, Value>) -> Result<(), String> {
     for k in schema["required"].as_array().unwrap() {
         if !args.contains_key(k.as_str().unwrap()) {
             return Err(format!("Missing {k}"));
@@ -31,27 +37,39 @@ pub(super) fn validate(params: &Value) -> Result<&'static Value, String> {
     }
     for (k, v) in args {
         let p = &schema["properties"][k];
-        let valid = match p["type"].as_str() {
-            Some("string") => v.as_str().is_some_and(|s| {
-                !s.trim().is_empty()
-                    && s.chars().count() <= p["maxLength"].as_u64().unwrap_or(128) as usize
-            }),
-            Some("integer" | "number") => v.as_f64().is_some_and(|n| {
-                n >= p["minimum"].as_f64().unwrap_or(0.)
-                    && n <= p["maximum"].as_f64().unwrap_or(9007199254740991.)
-                    && (p["type"] == "number" || v.is_u64())
-            }),
-            _ => false,
-        };
-        if !valid
-            || p["enum"]
-                .as_array()
-                .is_some_and(|choices| !choices.contains(v))
-        {
+        if !valid_value(p, v) {
             return Err(format!("Invalid field {k}"));
         }
     }
-    Ok(spec)
+    Ok(())
+}
+
+fn valid_value(p: &Value, v: &Value) -> bool {
+    if p["enum"]
+        .as_array()
+        .is_some_and(|choices| !choices.contains(v))
+    {
+        return false;
+    }
+    match p["type"].as_str() {
+        Some("object") => v.as_object().is_some_and(|a| validate_fields(p, a).is_ok()),
+        Some("string") => v.as_str().is_some_and(|s| {
+            !s.trim().is_empty()
+                && s.chars().count() <= p["maxLength"].as_u64().unwrap_or(128) as usize
+        }),
+        Some("array") => v.as_array().is_some_and(|items| {
+            let item = &p["items"];
+            (p["minItems"].as_u64().unwrap_or(0)..=p["maxItems"].as_u64().unwrap_or(0))
+                .contains(&(items.len() as u64))
+                && items.iter().all(|v| valid_value(item, v))
+        }),
+        Some("integer" | "number") => v.as_f64().is_some_and(|n| {
+            n >= p["minimum"].as_f64().unwrap_or(0.)
+                && n <= p["maximum"].as_f64().unwrap_or(9007199254740991.)
+                && (p["type"] == "number" || v.is_u64())
+        }),
+        _ => false,
+    }
 }
 
 fn query(dir: &Path, generation: &Value, params: &Value) -> Reply {

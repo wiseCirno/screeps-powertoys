@@ -39,7 +39,8 @@ function Operation({spec,call,enabled}){
       const args={}
       for(const [key,property] of Object.entries(properties)){
         const v=values[key]?.trim()
-        if(v)args[key]=property.type==='string'?(key==='text'?values[key]:v):Number(v)
+        if(v)args[key]=property.type==='array'?(property.items.type==='string'?v.split(/\r?\n/):JSON.parse(v)):
+          property.type==='string'?(key==='text'?values[key]:v):Number(v)
       }
       const reply=await call('preview',{name:spec.name,arguments:args})
       const output=reply.result.content[0].text
@@ -57,6 +58,11 @@ function Operation({spec,call,enabled}){
           const value=values[key]||'',must=required.includes(key)
           return <label key={key}><code>{key}{must?' *':''} · {p.type}</code>
             {p.enum?<Picker name={key} items={Object.fromEntries(['',...p.enum].map(v=>[v||'default',v||'—']))} value={value||'default'} onChange={v=>change(v==='default'?'':v)}/>:
+              p.type==='array'&&p.items.type!=='string'?<textarea rows={key==='groups'?5:2} required={must} value={value}
+                placeholder={key==='groups'?'[{"preset":"claim","side":"E"},{"preset":"mass","side":"N"}]':'[[12,8],[17,15]]'}
+                onChange={e=>change(e.target.value)}/>:
+              p.type==='array'?<textarea rows={4} required={must} value={value} maxLength={p.maxItems*(p.items.maxLength+2)}
+                placeholder={'25*attack 25*move\n25*heal 25*move'} onChange={e=>change(e.target.value)}/>:
               key==='text'?<textarea rows={4} required maxLength={p.maxLength} value={value} onChange={e=>change(e.target.value)}/>:
               <Input value={value} onChange={e=>change(e.target.value)} required={must} placeholder={examples[key]}
                 type={p.type==='string'?'text':'number'} min={p.minimum} max={p.maximum} step={p.type==='number'?'0.001':undefined} maxLength={p.maxLength}/>}

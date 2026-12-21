@@ -1,4 +1,7 @@
 import {badgeIcon} from './badge.js'
+import {terrainCache,mineralCache} from './map-terrain.js'
+import {mapAge,mapEpoch} from './map-cache.js'
+import {layoutPreviews} from './map-layout.js'
 import {worldPixelRatio} from './map-rendering.js'
 import {bounds,locationOf,regions,regionRooms,roomAt,showLayout} from './world.js'
 import {minerals,connections,exampleStat,layerData,layoutPixels,sectorValues} from './world-layers.js'
@@ -32,6 +35,13 @@ function terrainTile(values){
     if(!data)continue
     const offset=Math.floor(n/10)*25000+n%10*50
     let k=0
+    // Decode cached tiles straight into pixels. No 250 KB string per sector.
+    if(data instanceof Uint8Array){
+      for(let j=offset;j<offset+25000;j+=500){
+        for(let i=j;i<j+50;i++,k++)rgba[i]=palette[data[k>>2]>>(6-(k&3)*2)&3]
+      }
+      continue
+    }
     for(let j=offset;j<offset+25000;j+=500){
       for(let i=j;i<j+50;i++)rgba[i]=palette[data.charCodeAt(k++)-48]
     }
@@ -80,12 +90,67 @@ function nodeIcon(node){
 const fields={terrain:'mapTerrain',minerals:'mapMinerals',nodes:'mapNodes'}
 const sectorKey=(x,y)=>Math.floor(x/10)*10+','+Math.floor(y/10)*10
 const index=(x,y)=>((y%10+10)%10)*10+(x%10+10)%10
-const fresh=(sector,layer)=>sector[layer]&&(layer!=='nodes'||Date.now()-sector.updated<30000)
-
-export function createTiles({demo,paint,report,read,sectors=new Map()}){
+export function createTiles({demo,shard,paint,report,read,sectors=new Map(),refreshAll=false}){
   const badges=new Map(),icons=new Map(),layouts=new Map()
   const samples=[],errors=new Map()
   let alive=true,visible=[],layer='owners',pending=false,revision=0
+  const caches=shard&&!demo?{terrain:terrainCache,minerals:mineralCache}:{}
+  const epoch=mapEpoch(shard)
+  let previews,watched=new Set()
+  const current=()=>alive&&(demo||epoch===mapEpoch(shard))
+  const kinds=()=>refreshAll?['terrain','minerals','nodes']:fields[layer]?['terrain',layer]:['terrain']
+  const fresh=(block,kind)=>block[kind]&&Date.now()<block.until[kind]
+  function install(block,kind,values){
+    block[kind]=kind==='terrain'?terrainTile(values):values
+    if(block.overlay?.mode===kind)block.overlay=null
+    if(kind==='terrain')block.preview=null
+    delete block.cached[kind]
+    const age=kind==='nodes'?30000:mapAge(kind)
+    block.until[kind]=Math.min(block.expiry[kind]??Infinity,Date.now()+age)
+    delete block.expiry[kind]
+  }
+  let lastView,scheduled=false
+  // Serve already visited sectors even during a slow HTTP request for a new
+  // area. Decode in small slices and always resume at the current viewport.
+  function schedule(){
+    if(scheduled)return
+    scheduled=true
+    setTimeout(()=>{scheduled=false;restore()},0)
+  }
+  function restore(){
+    if(!current())return
+    const start=performance.now()
+    for(const block of visible){
+      for(const kind of kinds()){
+        const data=block.cached[kind]
+        if(!data?.size)continue
+        if(data.size===block.names.length)install(block,kind,sectorValues(block,data))
+        else if(kind==='terrain'&&!block.terrain&&!block.preview)block.preview=terrainTile(sectorValues(block,data))
+        else continue
+        paint()
+        if(performance.now()-start>3){
+          schedule()
+          return
+        }
+      }
+    }
+    load()
+  }
+  function prime(block){
+    block.until??={}
+    block.cached??={}
+    block.expiry??={}
+    for(const kind of kinds()){
+      if(!caches[kind]||fresh(block,kind)||kind in block.cached)continue
+      block.cached[kind]=null
+      caches[kind].readBlock(shard,block.names,true).then(({values,expires})=>{
+        if(!current())return
+        block.cached[kind]=values
+        block.expiry[kind]=expires
+        schedule()
+      })
+    }
+  }
   const lookup=(x,y)=>sectors.get(sectorKey(x,y))?.nodes?.[index(x,y)]
   // Only the synthetic tour reuses procedural terrain patterns.
   function sample(names,kind){
@@ -100,25 +165,39 @@ export function createTiles({demo,paint,report,read,sectors=new Map()}){
     return data
   }
   async function load(){
-    if(!alive||pending)return
+    if(!current()||pending)return
     // Always reevaluate the latest viewport between batches. Panning cannot
     // build up a backlog of requests for rooms already off-screen.
-    const kinds=fields[layer]?[layer,'terrain']:['terrain']
-    const available=kinds.filter(k=>!errors.has(k))
+    const available=kinds().filter(k=>!errors.has(k))
     const kind=available.find(k=>visible.some(s=>!s[k]))||available.find(k=>visible.some(s=>!fresh(s,k)))
-    if(!kind){report(errors.get(layer)||errors.get('terrain')||'');return}
-    const group=visible.filter(s=>!fresh(s,kind)).sort((a,b)=>Number(!!a[kind])-Number(!!b[kind])).slice(0,8)
+    if(!kind){
+      const error=kinds().map(k=>errors.get(k)).find(Boolean)
+      if(!error)refreshAll=false
+      report(error||'')
+      return
+    }
+    const terrain=kind==='terrain'
+    const cache=caches[kind]
+    const group=visible.filter(s=>!fresh(s,kind)&&(!cache||s.cached[kind]&&s.cached[kind].size<s.names.length))
+      .sort((a,b)=>Number(!!a[kind])-Number(!!b[kind])).slice(0,terrain?4:8)
+    if(!group.length)return
     const names=group.flatMap(s=>s.names)
     pending=true
     report('loading')
     try{
-      const data=demo?sample(names,kind):layerData(kind,names,await read(fields[kind],names,()=>alive))
-      if(!alive)return
+      const fetch=async list=>layerData(kind,list,await read(fields[kind],list,()=>current()&&group.some(s=>visible.includes(s))))
+      const data=demo?sample(names,kind):cache?
+        await cache.fill(shard,names,new Map(group.flatMap(s=>[...s.cached[kind]])),fetch):await fetch(names)
+      if(!current())return
       for(const sector of group){
+        if(!visible.includes(sector)){
+          delete sector.cached[kind]
+          if(terrain)sector.preview=null
+          continue
+        }
         const values=sectorValues(sector,data)
-        sector[kind]=kind==='terrain'?terrainTile(values):values
+        install(sector,kind,values)
         if(kind==='nodes'){
-          sector.updated=Date.now()
           // Only these four neighbors can gain or lose a cross-sector link.
           const {x,y}=sector
           for(const key of [sector.key,(x-10)+','+y,(x+10)+','+y,x+','+(y-10),x+','+(y+10)]){
@@ -129,7 +208,7 @@ export function createTiles({demo,paint,report,read,sectors=new Map()}){
       }
       paint()
     }catch(error){
-      if(alive)errors.set(kind,error==='limited'?'limited':error==='denied'?'mapAccess':'tileFailed')
+      if(alive&&error!=='cancelled')errors.set(kind,error==='limited'?'limited':error==='denied'?'mapAccess':'tileFailed')
     }finally{
       pending=false
       if(alive)setTimeout(load,0)
@@ -185,6 +264,20 @@ export function createTiles({demo,paint,report,read,sectors=new Map()}){
   }
   return {
     get(key){return sectors.get(key)},
+    watch(names,world){
+      if(!shard||demo)return
+      // Keep units only for rooms with an active subscription. A later
+      // visit can show fixed markers immediately without stale creeps.
+      watched=new Set(names)
+      for(const name of layouts.keys())if(!watched.has(name))layouts.delete(name)
+      previews??=layoutPreviews(shard,world,(name,objects)=>{
+        if(current()&&watched.has(name)&&!layouts.has(name)){
+          layouts.set(name,layoutTile(objects,world.colors))
+          paint()
+        }
+      })
+      previews.watch(names)
+    },
     info(name){
       const point=locationOf(name)
       if(!point||!fields[layer])return
@@ -192,7 +285,8 @@ export function createTiles({demo,paint,report,read,sectors=new Map()}){
       return sectors.get(sectorKey(x,y))?.[layer]?.[index(x,y)]
     },
     layout(room,objects,world){
-      if(!alive)return
+      if(!current()||previews&&!watched.has(room))return
+      previews?.packet(room,objects)
       const tile=layouts.get(room)
       layouts.delete(room)
       layouts.set(room,layoutTile(objects,world.colors,tile))
@@ -220,11 +314,23 @@ export function createTiles({demo,paint,report,read,sectors=new Map()}){
       if(retry)errors.clear()
       if(mode!==layer)errors.delete(mode)
       layer=mode
-      visible=regions(view,size,world,2).sort((a,b)=>a.distance-b.distance).map(region=>{
+      const near=regions(view,size,world),keys=new Set(near.map(r=>r.key))
+      // Start with the center, then the edge in the direction of travel.
+      // A recenter or a large jump isn't a drag. Don't fetch beyond its target.
+      const jump=!lastView||Math.abs(view.x-lastView.x)*view.scale>size.w||Math.abs(view.y-lastView.y)*view.scale>size.h
+      const delta=axis=>jump?0:Math.max(-5,Math.min(5,(view[axis]-lastView[axis])*1.6))
+      const dx=delta('x'),dy=delta('y')
+      const ahead={...view,x:view.x+dx/2,y:view.y+dy/2}
+      const area={w:size.w+Math.abs(dx)*view.scale,h:size.h+Math.abs(dy)*view.scale}
+      lastView=view
+      const margin=regions(ahead,area,world,2).filter(r=>!keys.has(r.key))
+      const nearest=(a,b)=>a.distance-b.distance
+      visible=[...near.sort(nearest),...margin.sort(nearest)].map(region=>{
         const block=sectors.get(region.key)||region
         block.names??=regionRooms(region,world)
         sectors.delete(region.key)
         sectors.set(region.key,block)
+        prime(block)
         return block
       })
       const keep=new Set(visible)
@@ -232,32 +338,55 @@ export function createTiles({demo,paint,report,read,sectors=new Map()}){
         if(!keep.has(block))block.overlay=null
         if(sectors.size>Math.max(48,visible.length)&&!keep.has(block))sectors.delete(key)
       }
-      for(const [name,buildings] of world.layouts)if(!layouts.has(name))layouts.set(name,layoutTile(buildings,world.colors))
-      load();paint()
+      if(demo||world.layoutTime>=epoch&&Date.now()-world.layoutTime<mapAge('buildings')){
+        for(const [name,buildings] of world.layouts)if(!layouts.has(name)&&(!previews||watched.has(name)))
+          layouts.set(name,layoutTile(buildings,world.colors))
+      }
+      restore()
+      paint()
     },
     dispose(){
       alive=false;visible=[]
-      for(const s of sectors.values())s.overlay=null
+      previews?.dispose()
+      for(const s of sectors.values()){
+        s.overlay=null;s.cached=null;s.preview=null;s.expiry=null
+      }
       badges.clear();layouts.clear()
     }
   }
 }
 
-export function paintWorld(canvas,size,world,view,tiles,hover,mode='owners',rendering){
-  const {w,h}=size,{x,y,scale}=view,d=worldPixelRatio(rendering,devicePixelRatio||1)
-  if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
-    canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)
-  }
-  const g=canvas.getContext('2d',{alpha:false})
-  g.fillStyle='#202124';g.fillRect(0,0,canvas.width,canvas.height)
+export function worldGrid({w,h},{x,y,scale},rendering,dpr=devicePixelRatio||1){
+  const d=worldPixelRatio(rendering,dpr)
+  const width=Math.round(w*d),height=Math.round(h*d)
   // Round the camera offset separately. The same room keeps its exact pixel
   // width through a pan, including at non-integral Windows display scaling.
-  const s=scale*d,ox=Math.round(canvas.width/2-x*s),oy=Math.round(canvas.height/2-y*s)
+  const s=scale*d,ox=Math.round(width/2-x*s),oy=Math.round(height/2-y*s)
   const X=i=>ox+Math.round(i*s),Y=j=>oy+Math.round(j*s)
+  // Use the same four edges as the canvas. Scaling a 1px DOM element magnifies
+  // the browser's pixel snapping when the app uses fractional text zoom.
+  function inset(name){
+    const {x,y}=locationOf(name)
+    return [Y(y)/height,1-X(x+1)/width,1-Y(y+1)/height,X(x)/width]
+      .map(fraction=>fraction*100+'%').join(' ')
+  }
+  return {width,height,s,X,Y,inset}
+}
+
+export function paintWorld(canvas,size,world,view,tiles,background,mode,grid){
+  const {width,height,s,X,Y}=grid
+  if(canvas.width!==width||canvas.height!==height){
+    canvas.width=width;canvas.height=height
+  }
+  const g=canvas.getContext('2d',{alpha:false})
+  g.fillStyle=background||'#202124';g.fillRect(0,0,width,height)
   const visible=regions(view,size,world)
   const draw=(tile,i,j,n)=>{if(tile)g.drawImage(tile,X(i),Y(j),X(i+n)-X(i),Y(j+n)-Y(j))}
   g.imageSmoothingEnabled=false
-  for(const region of visible)draw(tiles.get(region.key)?.terrain,region.x,region.y,10)
+  for(const region of visible){
+    const block=tiles.get(region.key)
+    draw(block?.terrain||block?.preview,region.x,region.y,10)
+  }
   if(showLayout(view)){
     // The subscription cap limits network traffic, never what we already have.
     const {left,right,top,bottom}=bounds(view,size,world)
@@ -265,6 +394,4 @@ export function paintWorld(canvas,size,world,view,tiles,hover,mode='owners',rend
   }
   g.imageSmoothingEnabled=true
   for(const region of visible)draw(tiles.overlay(region,world,s,mode),region.x,region.y,10)
-  const p=locationOf(hover)
-  if(p){g.fillStyle='#ffffff1c';g.fillRect(X(p.x),Y(p.y),s,s)}
 }

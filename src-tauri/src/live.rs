@@ -5,7 +5,13 @@ use flate2::read::{GzDecoder, ZlibDecoder};
 use futures_util::future::{select, Either};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
-use std::{collections::BTreeSet, io::Read, sync::Mutex, time::Duration};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    hash::{DefaultHasher, Hash, Hasher},
+    io::Read,
+    sync::Mutex,
+    time::Duration,
+};
 use tauri::{ipc::Channel, Manager, State};
 use tokio::sync::watch as updates;
 use tokio::time::timeout;
@@ -106,6 +112,31 @@ fn event(line: &str, keys: &Topics) -> ResultT<Option<Value>> {
     Ok(Some(data))
 }
 
+// Map frames are full replacements. A quiet room often sends the very same
+// pixels each tick. Skip that IPC and repaint, never deduplicate room deltas
+// or console events. Retain just one fingerprint per subscribed room.
+#[derive(Default)]
+struct MapFrames(BTreeMap<String, u64>);
+
+impl MapFrames {
+    fn changed(&mut self, room: &str, line: &str) -> bool {
+        let mut hash = DefaultHasher::new();
+        line.hash(&mut hash);
+        let value = hash.finish();
+        if self.0.get(room) == Some(&value) {
+            return false;
+        }
+        self.0.insert(room.to_owned(), value);
+        true
+    }
+
+    fn forget(&mut self, topic: &str) {
+        if let Some((_, name)) = topic.split_once('/') {
+            self.0.remove(name);
+        }
+    }
+}
+
 async fn watch(
     token: Secret,
     keys: updates::Receiver<Topics>,
@@ -141,12 +172,14 @@ async fn subscribe<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(
     let mut ready = false;
     let mut probing = false;
     let mut active = Topics::new();
+    let mut frames = MapFrames::default();
     let mut update = false;
     loop {
         if update {
             update = false;
             let next = keys.borrow_and_update().clone();
             for removed in active.difference(&next) {
+                frames.forget(removed);
                 ws.feed(Message::text(format!("unsubscribe {removed}")))
                     .await
                     .map_err(|_| "network")?;
@@ -202,6 +235,13 @@ async fn subscribe<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(
                     }
                 } else if ready {
                     if let Some(data) = event(&line, &active)? {
+                        if let Some(room) = data.get("room").and_then(Value::as_str) {
+                            if active.first().is_some_and(|s| s.starts_with("roomMap2:"))
+                                && !frames.changed(room, &line)
+                            {
+                                continue;
+                            }
+                        }
                         out.send(json!({"data":data})).map_err(|_| "cancelled")?;
                     }
                 }
@@ -320,7 +360,7 @@ pub(super) async fn console_run(
     Ok(())
 }
 
-async fn read_branch(api: &Gateway, session: u64, shard: &str, path: &str) -> Reply {
+pub(super) async fn read_branch(api: &Gateway, session: u64, shard: &str, path: &str) -> Reply {
     if !shard_name(shard) {
         return Err("invalid".into());
     }
@@ -604,6 +644,21 @@ mod tests {
             .await
             .unwrap();
         });
+    }
+
+    #[test]
+    fn only_duplicate_map_frames_are_skipped_until_unsubscribe() {
+        let mut frames = MapFrames::default();
+        let tick = r#"{"player":[[10,20]]}"#;
+        assert!(frames.changed("E1N2", tick));
+        assert!(!frames.changed("E1N2", tick));
+        assert!(frames.changed("W1N2", tick));
+        assert!(frames.changed("E1N2", r#"{"player":[[11,20]]}"#));
+        assert!(frames.changed("E1N2", "{}"));
+        assert!(!frames.changed("E1N2", "{}"));
+        frames.forget("roomMap2:shard2/E1N2");
+        assert!(frames.changed("E1N2", "{}"));
+        assert!(!frames.changed("W1N2", tick));
     }
 
     #[test]

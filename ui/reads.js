@@ -2,7 +2,7 @@
 // or private messages are stored here. Only completed dashboard data goes to disk.
 const minute=60000
 const lifetime={
-  objects:2*minute,history:5*minute,time:4000,world:60*minute,price:5*minute,
+  objects:2*minute,decorations:5*minute,history:5*minute,time:4000,world:60*minute,price:5*minute,
   playerRooms:5*minute,findPlayer:10*minute,overview:2*minute,seasons:30*minute
 }
 const globalKinds=new Set(['playerRooms','findPlayer','seasons','rank','me','shards','ledger'])
@@ -37,16 +37,16 @@ export function createReads(fetch,{clock=Date.now,limit=3,capacity=256}={}){
       job.run().finally(()=>{running--;pump()})
     }
   }
-  function read(account,shard,kind,arg=null,{force=false,priority=1,active}={}){
+  function read(account,shard,kind,arg=null,{force=false,priority=1,active,generation=0}={}){
     const map=accountMap(account),key=keyOf(shard,kind,arg)
     const prior=map.get(key)
-    if(prior?.pending){
+    if(prior?.pending&&prior.generation===generation){
       prior.priority=Math.max(prior.priority,priority)
       prior.listeners.push(active)
       return prior.pending
     }
-    if(!force&&prior&&valid(kind,prior.at,clock()))return Promise.resolve(prior.data)
-    const job={priority,at:clock(),listeners:[active]}
+    if(!force&&prior?.generation===generation&&!prior.pending&&valid(kind,prior.at,clock()))return Promise.resolve(prior.data)
+    const job={priority,generation,at:clock(),listeners:[active]}
     const current=()=>accounts.get(account)===map&&map.get(key)===job
     job.pending=new Promise((resolve,reject)=>{
       job.run=async()=>{
@@ -56,7 +56,7 @@ export function createReads(fetch,{clock=Date.now,limit=3,capacity=256}={}){
           if(!current())throw 'cancelled'
           map.delete(key)
           if(lifetime[kind]){
-            map.set(key,{at:clock(),data})
+            map.set(key,{at:clock(),data,generation})
             trim(map)
           }
           resolve(data)

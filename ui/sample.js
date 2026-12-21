@@ -1,3 +1,4 @@
+import {sampleRoom} from './sample-room.js'
 import {marketHistory,orderBook} from './quotes.js'
 import {metrics} from './activity.js'
 import {rankOwners} from './data.js'
@@ -32,7 +33,10 @@ export function demo(page,shard){
       {type:1+i*2,color1:2+i,color2:30+i,color3:68-i,param:i*10-30,flip:i%2===0}]))
     const activity=Object.fromEntries(metrics.map((metric,j)=>[metric,Object.fromEntries(owners.map((p,i)=>
       [p.name,(1+(i*7+j*5)%11)*p.rooms.length*[3201,185400,76300,61200,958,17,74][j]]))]))
-    return {at,tick,owners,badges,activity,width:100,height:100,scanned:10000,rows:rank(rows),total:rows.reduce((s,r)=>s+r.damage,0)}
+    const roomInfo=Object.fromEntries(names.map((name,i)=>[name,{
+      power:i===1,sign:i===0?{text:'Welcome to Sandbox!',username:'Sandbox',at:at-86400000}:undefined
+    }]))
+    return {at,tick,owners,badges,roomInfo,activity,width:100,height:100,scanned:10000,rows:rank(rows),total:rows.reduce((s,r)=>s+r.damage,0)}
   }
   if(page==='quotes'){
     const values={energy:64,oxidant:800,battery:910,O:65,H:97,X:800,L:370,U:71,Z:112,K:180,power:3400,GH2O:1080,OH:192,metal:291,biomass:745,wire:2100}
@@ -76,24 +80,7 @@ export function demo(page,shard){
         energyConstruction:n(home?14000:800),energyControl:home?n(i===2?4600:200):0,creepsProduced:home?n(174):0,
         creepsLost:home?n(60):0,powerProcessed:level===8?n(230):0,pvpDamage:0}
     })
-    const buildings=[['source',6,16],['source',44,34],['mineral',12,39],['controller',37,12]]
-    for(let k=0;k<39;k++)buildings.push(['road',6+k,16+Math.round(k/2)])
-    if(home){
-      for(let y=-9;y<=9;y++)for(let x=-9;x<=9;x++){
-        const r=Math.max(Math.abs(x),Math.abs(y))
-        const type=r===9?'rampart':x===0||y===0||Math.abs(x)===Math.abs(y)?'road':
-          r<3?(x===2||x===-2&&y===-1?'spawn':y===1?'terminal':x===1&&y===2?'storage':'tower'):
-          x+y>7?'lab':Math.abs(x*y)%2?'extension':null
-        if(type)buildings.push([type,x+25,y+25])
-      }
-    }
-    const terrain=Array.from({length:2500},(_,k)=>{
-      const x=k%50,y=Math.floor(k/50)
-      if(Math.abs(x-25)<10&&Math.abs(y-25)<10)return 0
-      return Math.sin(x/3+i)+Math.cos(y/2)+Math.sin((x+y)/5)>1.65?1:Math.cos(y/4-x/6)>0.82?2:0
-    }).join('')
-    if(home)for(const x of [13,14,15,17,18,19,20])if(terrain[38*50+x]!=='1')buildings.push(['constructedWall',x,38])
-    return {name,home,level,history,buildings,terrain,powerStock:home?i*320:0,powerBuffer:level===8?65:0,powerSpawns:level===8?1:0,stock:home?{energy:150000,oxidant:1500}:null,goal:level===6?3645000:0,progress:1650000,energy:home?rand(280000)+125000:null,
+    return {name,home,level,history,...sampleRoom(level,i),powerStock:home?i*320:0,powerBuffer:level===8?65:0,powerSpawns:level===8?1:0,stock:home?{energy:150000,oxidant:1500}:null,goal:level===6?3645000:0,progress:1650000,energy:home?rand(280000)+125000:null,
       shield:home?4000000+rand(3200000):null,creeps:rand(14)+3,sites:rand(7),mineral:['K','U','L','X'][i]}
   })
   return {at,tick,rooms,history:combine(rooms),skipped:[],account:sampleProfile}

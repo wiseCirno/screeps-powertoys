@@ -2,9 +2,24 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {bounds,detailTiles,limitView,locationOf,regions,regionRooms,roomAt,showLayout,worldIndex,worldLevel,worldScale} from '../ui/world.js'
 import {connections,layerData,layoutPixels,mapValue,nodeStatus,sectorValues} from '../ui/world-layers.js'
-import {createTiles} from '../ui/world-tiles.js'
+import {createTiles,paintWorld,worldGrid} from '../ui/world-tiles.js'
+import {terrainCache} from '../ui/map-terrain.js'
 
 const world={width:160,height:160},size={w:1769,h:1066}
+test('hover mask shares all four drawn room edges across fractional zoom and render ratios',()=>{
+  const view={x:-41.53,y:40.36,scale:worldScale(70)}
+  const tiles={get(){},overlay(){},layoutFor:name=>name==='W41S40'}
+  for(const mode of ['performance','standard','quality'])for(const dpr of [1,1.25,1.5,2]){
+    let rect
+    const canvas={getContext:()=>({fillRect(){},drawImage(_,x,y,w,h){rect=[x,y,x+w,y+h]}})}
+    const grid=worldGrid(size,view,mode,dpr)
+    paintWorld(canvas,size,world,view,tiles,'#000','layout',grid)
+    const [top,right,bottom,left]=grid.inset('W41S40').split(' ').map(v=>parseFloat(v)/100)
+    assert.deepEqual([left*canvas.width,top*canvas.height,(1-right)*canvas.width,
+      (1-bottom)*canvas.height].map(Math.round),rect)
+  }
+})
+
 test('map levels work at 125% desktop scaling and fill wide and tall windows',()=>{
   for(const level of [0,9,18,27,36,45,54,63,72,81,90,99]){
     const scale=worldScale(level)
@@ -109,4 +124,38 @@ test('bulk loading covers the latest viewport, coalesces pans and never refetche
   assert.ok(requests.slice(count).every(([kind])=>kind==='mapNodes'))
   assert.equal(tiles.info('E0S0').active,true)
   tiles.dispose()
+})
+test('room terrain fills a partial world sector and survives re-opening the map without an HTTP request',async t=>{
+  global.document={createElement:()=>{
+    const canvas={}
+    canvas.getContext=()=>({
+      createImageData:()=>({data:new Uint8ClampedArray(500*500*4)}),
+      putImageData:image=>{canvas.pixels=image.data}
+    })
+    return canvas
+  }}
+  t.after(()=>{delete global.document})
+  const shard='shard1',requests=[]
+  await terrainCache.save(shard,new Map([['E0S0','0123'.repeat(625)]]))
+  const read=async(kind,names)=>{
+    requests.push(names)
+    return {rooms:names.map(room=>({room,terrain:'2222'.repeat(625)}))}
+  }
+  async function visit(){
+    let done
+    const ready=new Promise(resolve=>{done=resolve})
+    const tiles=createTiles({shard,read,paint(){},report:s=>{if(s!=='loading')done(s)}})
+    try{
+      tiles.update({x:5,y:5,scale:100},{w:200,h:200},worldIndex(world,[],{}))
+      assert.equal(await ready,'')
+      return tiles.get('0,0').terrain.pixels
+    }finally{tiles.dispose()}
+  }
+  const first=await visit()
+  assert.deepEqual([...first.slice(0,12)],[41,41,41,255,5,5,5,255,35,33,22,255])
+  assert.equal(requests[0].length,99)
+  assert.ok(!requests[0].includes('E0S0'))
+  assert.equal((await terrainCache.read(shard,['E1S0'])).get('E1S0'),'2'.repeat(2500))
+  assert.deepEqual(await visit(),first)
+  assert.equal(requests.length,1)
 })

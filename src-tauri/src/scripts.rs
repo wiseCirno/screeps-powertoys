@@ -43,6 +43,23 @@ async fn fetch(api: &Gateway, session: u64, branch: &str) -> Reply {
     modules(data, branch)
 }
 
+pub(super) async fn active(api: &Gateway, session: u64) -> Result<(String, Value), String> {
+    let data = session_request(api, session, "user/branches", None, false).await?;
+    let branch = data["list"]
+        .as_array()
+        .and_then(|list| {
+            list.iter()
+                .find(|b| b["activeWorld"] == true || b["activeWorld"] == 1)
+        })
+        .and_then(|b| b["branch"].as_str())
+        .ok_or("simNoBranch")?;
+    let files = fetch(api, session, branch).await?;
+    if !files["main"].is_string() {
+        return Err("simNoBranch".into());
+    }
+    Ok((branch.into(), files))
+}
+
 #[tauri::command]
 pub(super) async fn script_read(api: State<'_, Gateway>, session: u64, branch: String) -> Reply {
     let mut files = fetch(&api, session, &branch).await?;

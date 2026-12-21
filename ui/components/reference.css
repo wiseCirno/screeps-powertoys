@@ -18,12 +18,12 @@
 .docGroup{font-weight:530}
 .docs nav .docItem{font-family:var(--mono);font-size:12px}
 .docs nav div .docItem{padding-left:24px}
-.docArticle{flex:1;min-height:0;padding:22px var(--reading-inset) 60px;font-size:14px;line-height:1.72;overflow-wrap:anywhere;user-select:text}
+.docArticle{flex:1;min-height:0;padding:18px var(--reading-inset) 48px;font-size:13.5px;line-height:1.65;overflow-wrap:anywhere;user-select:text}
 .docPath{flex-wrap:wrap;gap:5px}
 .docPath a{margin-left:auto;gap:4px}
 .docPath a,.docBody button,.docType,.signature b{color:var(--link)}
-.docHeading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin:14px 0}
-.docHeading h2{min-width:0;font:600 clamp(21px,2vw,28px)/1.4 var(--mono)}
+.docHeading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin:11px 0}
+.docHeading h2{min-width:0;font:600 clamp(19px,1.8vw,24px)/1.4 var(--mono)}
 .docs .obsolete{min-width:0;text-decoration:line-through .09em;text-decoration-skip-ink:none}
 .docs .costMark{display:inline-flex;align-items:center;gap:7px;flex:none;margin-left:auto;font:500 12px var(--typeface);color:var(--muted);white-space:nowrap}
 .costMark::before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:var(--cost);forced-color-adjust:none}
@@ -33,11 +33,11 @@
 .costMark[data-cost=high]{--cost:light-dark(#cb343d,#ff7676)}
 .costMark[data-cost=action]{--cost:var(--violet)}
 .docCpu{margin:10px 0}
-.docBody h3,.docBody h4{font-size:16px;font-weight:600;margin:24px 0 8px}
-.docBody p,.docBody ul,.docBody ol,.docTable,.codeExample,.signature{margin:15px 0}
+.docBody h3,.docBody h4{font-size:var(--panel-title);font-weight:600;margin:20px 0 7px}
+.docBody p,.docBody ul,.docBody ol,.docTable,.codeExample,.signature{margin:12px 0}
 .docBody ul,.docBody ol{padding-left:20px;list-style:disc}
 .docBody ol{list-style:decimal}
-.docBody th,.docBody td{text-align:left;padding:10px;vertical-align:top;border-bottom:1px solid var(--line)}
+.docBody th,.docBody td{text-align:left;padding:8px 10px;vertical-align:top;border-bottom:1px solid var(--line)}
 .docTable{overflow:auto}
 .docBody table{width:100%;font-size:13px;overflow-wrap:normal;word-break:normal;table-layout:auto}
 .docBody th{background:var(--hover);border-radius:0;white-space:nowrap}
@@ -49,8 +49,8 @@
 .docBody code,.codeExample,.signature,.docType{background:var(--hover);border-radius:5px}
 .docBody code,.docType{font:13px var(--mono);padding:3px 5px}
 .codeExample,.signature{position:relative;border-radius:9px;line-height:1.6;font:13px/1.7 var(--mono)}
-.signature{padding:12px 16px;color:var(--muted)}
-.codeExample pre{color:var(--fg);white-space:pre;overflow-wrap:normal;word-break:normal;tab-size:2;overflow:auto;padding:13px 16px;max-height:420px;min-width:0;touch-action:pan-x pan-y}
+.signature{padding:10px 14px;color:var(--muted)}
+.codeExample pre{color:var(--fg);white-space:pre;overflow-wrap:normal;word-break:normal;tab-size:2;overflow:auto;padding:11px 14px;max-height:420px;min-width:0;touch-action:pan-x pan-y}
 .syntax-keyword,.syntax-operator{color:var(--violet)}
 .syntax-keyword{font-weight:600}
 .syntax-comment{color:var(--muted);font-style:italic}
@@ -73,9 +73,9 @@
 .memberSection h3{display:flex;align-items:center;color:var(--fg);gap:9px}
 .memberSection h3 small{font:12px var(--mono);color:var(--muted)}
 .docChildren .memberSection h3{font-size:12px;color:var(--muted);padding:10px 10px 4px 26px}
-.docArticle .memberSection h3{font-weight:600;font-size:15px;margin:24px 0 8px}
+.docArticle .memberSection h3{font-weight:600;font-size:15px;margin:20px 0 7px}
 .docArticle .docGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,36ch),1fr));gap:5px 13px;font:13px var(--mono)}
-.docArticle .docGrid button{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:7px;text-align:left;background:var(--chrome);transition:background-color .12s}
+.docArticle .docGrid button{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:7px;text-align:left;background:var(--chrome);transition:background-color .12s}
 .docArticle .docGrid button:hover{background:var(--hover)}
 .docGrid .apiName{min-width:0}
 .apiName .level0{color:var(--blue)}

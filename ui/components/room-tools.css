@@ -1,0 +1,67 @@
+/* Keep the room exits clear, even when the whole board is fitted to the window. */
+.roomDock,.buildList{position:absolute;left:16px;bottom:14px;z-index:2;font-size:13px}
+.roomCapsule,.toolHint,.buildList{background:color-mix(in srgb,var(--raised) 95%,transparent);box-shadow:0 3px 14px #0004,inset 0 0 0 1px var(--line)}
+.roomCapsule,.toolHint,.buildList header,.placementActions,.siteChoice{display:flex;align-items:center;gap:8px}
+.roomCapsule{border-radius:28px;padding:6px 8px;gap:10px}
+.roomCapsule .iconBtn{height:36px;width:36px;border-radius:50%;position:relative;color:var(--muted)}
+.roomCapsule .iconBtn svg{width:18px;height:18px}
+.roomCapsule .iconBtn:is(:hover,:focus-visible),.buildList button:enabled:hover,.roomDialog button[data-slot=button]:hover{background:var(--hover);color:var(--fg)}
+.roomCapsule .iconBtn[aria-pressed=true],.roomDialog .placementActions button[type=submit]{background:var(--accent);color:var(--on-accent)}
+.roomDialog .placementActions button[type=submit]:enabled:hover{filter:brightness(1.08)}
+.roomCapsule .iconBtn:is(:hover,:focus-visible)::after{
+  content:attr(data-hint);position:absolute;bottom:calc(100% + 12px);padding:5px 9px;
+  border-radius:6px;background:var(--bg);color:var(--fg);font-size:12px;box-shadow:0 2px 8px #0004;pointer-events:none
+}
+.roomCapsule .iconBtn:first-child::after{left:-8px}
+.roomDock:has(.toolHint) .iconBtn::after,.buildList+.roomDock .iconBtn::after{display:none}
+.toolHint{position:absolute;bottom:calc(100% + 8px);width:max-content;max-width:min(360px,100cqw - 32px);border-radius:11px;padding:9px 13px;pointer-events:none}
+.toolHint svg,.siteChoice svg{width:19px;height:19px;flex:none}
+.placementTile,.roomNavigator[data-placing=true] .hoverTile{
+  position:absolute;width:2%;height:2%;background:color-mix(in srgb,var(--accent) 35%,transparent);
+  outline:var(--pixel) solid var(--accent);outline-offset:calc(-1 * var(--pixel));pointer-events:none
+}
+.buildList{
+  bottom:71px;width:min(284px,100% - 32px);max-height:min(550px,100% - 86px);
+  display:flex;flex-direction:column;overflow:hidden;border-radius:14px;background:var(--raised)
+}
+.buildList header{padding:8px 8px 8px 17px;border-bottom:1px solid var(--line)}
+.buildList header .iconBtn{margin-left:auto}
+.buildList>div{min-height:0;overflow:auto;overscroll-behavior:contain;padding:5px}
+.buildList>div>button{
+  width:100%;display:grid;align-items:center;text-align:left;grid-template-columns:21px 1fr auto;
+  gap:3px 8px;padding:10px;border-radius:9px;overflow-wrap:anywhere
+}
+.buildList>div>button:focus-visible,.flagColors button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.buildList>div>button>svg{width:21px;height:21px}
+.buildList span{color:var(--mint);font-size:12px}
+.buildList small{grid-column:2/-1;line-height:1.45;font-size:12px;color:var(--muted)}
+.buildList button:disabled :is(b,span){color:var(--muted)}
+.buildList button:disabled>svg{opacity:.65}
+.roomDialog[data-slot]{max-width:min(448px,100% - 32px);max-height:calc(100% - 32px);overflow:auto;background:var(--raised);border-color:var(--line);border-radius:16px;gap:10px;padding:22px;font-size:13px}
+.roomDialog [data-slot=dialog-title]{font-size:17px;padding-right:24px}
+.roomDialog [data-slot=dialog-description]{font-size:13px;color:var(--muted)}
+.roomDialog form{display:grid;gap:17px;margin-top:6px}
+.roomDialog input{background:var(--bg);color:var(--fg);border-color:var(--edge);margin-top:6px;font-size:14px}
+.roomDialog input:focus-visible{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+.roomDialog [role=alert]{color:var(--error)}
+.placementActions{justify-content:flex-end;margin-top:5px;flex-wrap:wrap}
+.placementActions button{white-space:normal;height:auto;min-height:34px;font-size:13px}
+.objectStats .removeAction{margin-top:8px;width:100%;height:auto;min-height:32px;white-space:normal;color:var(--error);font-size:12px}
+.objectStats .removeAction:hover{background:color-mix(in srgb,var(--error) 9%,transparent);color:var(--error)}
+.objectStats .removeAction svg{width:14px;height:14px}
+.removalDialog .removeTarget{display:flex;align-items:center;flex-wrap:wrap;gap:8px;overflow-wrap:anywhere;padding:12px;background:var(--bg);border-radius:9px}
+.removeTarget svg{color:var(--error)}
+.removalDialog label strong{font:600 14px var(--mono);user-select:text}
+.removalDialog .placementActions .confirmRemoval{background:#ac3434;color:#fff}
+.removalDialog .placementActions .confirmRemoval:enabled:hover{background:#c13c3c;color:#fff}
+.flagEditor{display:grid;align-items:center;gap:16px 20px;grid-template-columns:1fr 64px}
+.flagEditor>svg{grid-area:1/2/3;padding:12px;width:100%;background:var(--bg);border-radius:12px}
+.flagColors{display:grid;grid-template-columns:repeat(10,1fr);justify-items:center;min-width:0}
+.flagColors legend{margin-bottom:8px}
+.flagColors button{width:min(20px,77%);aspect-ratio:1;border-radius:50%;forced-color-adjust:none}
+.flagColors button[aria-pressed=true]{outline:2px solid var(--fg);outline-offset:2px}
+.flagColors button:hover{transform:scale(1.08)}
+@media(max-width:460px){
+  .flagEditor{grid-template-columns:1fr}
+  .flagEditor>svg{grid-area:3/1;justify-self:center;width:50px}
+}

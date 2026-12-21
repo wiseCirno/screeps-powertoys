@@ -3,6 +3,9 @@ import {request,toolSnapshot,toolRanks,readActivity,terminalRead,playerDirectory
 import {marketChart,paginate,finance} from './mcp-data.js'
 import {readReference} from './reference.js'
 import {manualData} from './mcp-config.js'
+import {invasionOptions,templates,exitOffsets} from './mcp-invasion.js'
+import {boosts} from './invasion-config.js'
+import {worldPreferences} from './world-preferences.js'
 import {playerMatches} from './players.js'
 import {orderedOwners} from './activity.js'
 import {conversations,normalizeThread,playerId} from './chat.js'
@@ -25,7 +28,7 @@ export function orderInput(name,args){
   return input
 }
 
-export async function executeTool({user,shard,active,approve,verify},name,args={}){
+export async function executeTool({id,user,shard,active,approve,verify},name,args={}){
   if(!user?.session||user.demo||!active())throw 'denied'
   const session=user.session,me=user.profile.id
   const read=(kind,arg=null)=>terminalRead(user,shard,kind,arg,false,active)
@@ -60,10 +63,20 @@ export async function executeTool({user,shard,active,approve,verify},name,args={
         .filter(p=>!args.player||p.player.toLowerCase()===args.player.toLowerCase())
       return {snapshotUnixMs:data.at,metric:args.metric,...paginate(rows,args)}
     }
+    case 'invasion_setup':
+    case 'simulate_invasion':{
+      const options=name==='simulate_invasion'?invasionOptions(args):null
+      const report=await request('mcp_control',{action:'invasion',session,shard,data:{id}})
+      if(!active())throw 'denied'
+      return options?{...report,squad:options.squad}:{...report,templates,boosts,defaultPreset:'quad',
+        example:{groups:[{preset:'claim',mission:'controller'},{preset:'mass',mission:'base'}]}}
+    }
     case 'room_map':{
       const data=await view('overview'),r=data.rooms.find(r=>r.name===args.room)
       if(!r)throw 'Room missing from snapshot'
-      return {snapshotUnixMs:data.at,room:r.name,terrain:r.terrain||await roomTerrain(user,shard,r.name),buildings:r.buildings,construction:r.construction}
+      const terrain=await roomTerrain(user,shard,r.name)
+      const {nickname='',pinned=false}=worldPreferences(user,shard).rooms()[r.name]||{}
+      return {snapshotUnixMs:data.at,room:r.name,terrain,exits:exitOffsets(terrain),nickname,pinned,buildings:r.buildings,construction:r.construction}
     }
     case 'transport_cost':{
       if(!roomName(args.home)||!roomName(args.destination)||args.home===args.destination)throw 'invalid'

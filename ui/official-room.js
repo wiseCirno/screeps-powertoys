@@ -38,7 +38,18 @@ export async function startRoom(host,terrain,player,rendering){
   const worldConfigs={...config,RENDER_SIZE:{width:terrainSize,height:terrainSize},gameData:{player,showMyNames:{},showEnemyNames:{},showFlagsNames:false,showCreepSpeech:false,swampTexture:'static'}}
   const missing=Object.fromEntries(Object.entries(resourceMap).filter(([key])=>!pixi.Assets.cache.has(key)))
   const game=new Renderer({size:{width:size,height:size},resourceMap:missing,worldConfigs,backgroundColor:0x171717,autoStart:false})
-  const dispose=()=>{try{game.release()}finally{host.replaceChildren()}}
+  const textures=new Map()
+  function texture(canvas){
+    if(!textures.has(canvas))textures.set(canvas,new pixi.Texture(new pixi.BaseTexture(canvas)))
+    return textures.get(canvas)
+  }
+  const dispose=()=>{
+    try{game.release()}finally{
+      for(const t of textures.values())if(!t.destroyed)t.destroy(true)
+      textures.clear()
+      host.replaceChildren()
+    }
+  }
   try{
     await game.init(host)
     // Drive the action clock from Pixi so idle loops (e.g. extractor rotation)
@@ -51,16 +62,42 @@ export async function startRoom(host,terrain,player,rendering){
     for(let i=0;i<2500;i++)if(+terrain[i])ground.push({x:i%50,y:Math.floor(i/50),type:(+terrain[i]&1)?'wall':'swamp'})
     game.zoomLevel=size/5000
     await game.setTerrain(ground)
+    // A Pixi 7 sprite mask with a pending SVG skips its filter without
+    // restoring the framebuffer. Hide just the noise until its mask is ready.
+    function waitForMasks(){
+      for(const sprite of game.world.stage.terrainObjects?.swampObjects||[]){
+        const texture=sprite.mask?.texture
+        if(!texture||texture.valid||!sprite.visible)continue
+        sprite.visible=false
+        texture.once('update',()=>{if(!sprite.destroyed)sprite.visible=true})
+      }
+    }
+    waitForMasks()
     // In the official stage cell centers run from 0 to 4900. The stage
     // pivot already accounts for the half cell at the top and left edges.
     const stage=game.app.stage
     const ring=new pixi.Graphics()
-    ring.lineStyle(10,0x6678dc,.68).drawCircle(0,0,80)
+    const accent=getComputedStyle(host).getPropertyValue('--map-accent').trim()
+    ring.lineStyle(12,accent||0x7083eb,.9).drawCircle(0,0,90)
     ring.zIndex=100
     ring.visible=false
     stage.addChild(ring)
     let crop={x:0,y:0,width:1}
-    let tick,received,selection
+    let tick,received,selection,decorated=false,artAttempted=false
+    function decorate(items){
+      if(artAttempted||!items?.length)return
+      artAttempted=true
+      try{
+        const prepared=items.map(item=>{
+          const decoration={...item.decoration}
+          for(const k of ['foregroundUrl','floorForegroundUrl'])if(decoration[k])decoration[k]=texture(decoration[k])
+          if(decoration.graphics)decoration.graphics=decoration.graphics.map(g=>({...g,url:texture(g.url)}))
+          return {...item,decoration}
+        })
+        game.setDecorations(prepared)
+        decorated=true
+      }catch{game.setDecorations([])}
+    }
     function track(){
       if(!selection)return
       const {point,id}=selection
@@ -100,7 +137,8 @@ export async function startRoom(host,terrain,player,rendering){
         }
         return id
       },
-      draw(frame,paused){
+      draw(frame,paused,decorations){
+        decorate(decorations)
         const users={}
         for(const [key,u] of Object.entries(frame.users)){
           users[key]={...u,badgeUrl:badgeIcon(u.badge)||undefined}
@@ -108,6 +146,9 @@ export async function startRoom(host,terrain,player,rendering){
         const objects=structuredClone(visibleObjects(frame))
         // Public rooms may omit a player's record or send body indices as an object.
         for(const o of objects){
+          // Changing this property invalidates the renderer's per-object art
+          // when images arrive after the room has already started playing.
+          if(decorated)o.decorations=true
           if(o.type==='tower')o.actionLog??={}
           if(o.user&&!users[o.user])users[o.user]={username:'',_id:o.user}
           if(o.type==='creep'||o.type==='powerCreep'){
@@ -121,7 +162,15 @@ export async function startRoom(host,terrain,player,rendering){
         const interval=received==null?undefined:(now-received)/1000
         // Durations are measured in action-clock seconds, not wall time.
         const duration=roomAnimationTime(tick,frame.tick,paused,interval)
-        game.applyState({objects,users,gameTime:frame.tick},duration*speed)
+        const state={objects,users,gameTime:frame.tick}
+        try{game.applyState(state,duration*speed)}catch(error){
+          if(!decorated)throw error
+          decorated=false
+          game.setDecorations([])
+          for(const o of objects)delete o.decorations
+          game.applyState(state,duration*speed)
+        }
+        waitForMasks()
         received=now
         tick=frame.tick
       }

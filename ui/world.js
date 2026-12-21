@@ -110,18 +110,18 @@ export function regionRooms({x,y},world){
   }
   return names
 }
-export function worldIndex(data,rooms,profile){
+export function worldIndex(data,rooms,profile,layoutTime){
   const cells=new Map(),colors=new Map()
   for(const owner of data?.owners||[]){
     const badge=data.badges?.[owner.name]
     if(owner.id)colors.set(owner.id,owner.self?'#6bff98':badge?.color1)
-    const add=(name,level)=>cells.set(name,{name,level,self:owner.self,owner:owner.name,badge})
+    const add=(name,level)=>cells.set(name,{name,level,self:owner.self,owner:owner.name,playerId:owner.id,badge})
     for(const [name,level] of owner.rooms)add(name,level)
     for(const name of owner.reserved||[])add(name,0)
   }
   for(const r of rooms){
     const known=cells.get(r.name)
-    cells.set(r.name,{name:r.name,level:r.home?r.level:0,self:true,owner:profile.name,badge:profile.badge||known?.badge})
+    cells.set(r.name,{name:r.name,level:r.home?r.level:0,self:true,owner:profile.name,playerId:profile.id,badge:profile.badge||known?.badge})
   }
   // Resolve coordinates once per ownership snapshot. Group the badges into
   // Screeps sectors so a pan only has to paint newly visible sectors.
@@ -136,5 +136,7 @@ export function worldIndex(data,rooms,profile){
   }
   if(profile.id)colors.set(profile.id,'#6bff98')
   const layouts=new Map(rooms.filter(r=>r.buildings?.length).map(r=>[r.name,r.buildings]))
-  return {width:data?.width||300,height:data?.height||300,cells,sectors,colors,layouts}
+  return {width:data?.width||300,height:data?.height||300,cells,sectors,colors,layouts,layoutTime,
+    strongholds:data?.strongholds||{},at:data?.at,
+    roomInfo:data?.roomInfo||{},badges:data?.badges||{}}
 }

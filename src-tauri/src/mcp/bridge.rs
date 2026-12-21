@@ -24,10 +24,11 @@ struct Listener {
     id: String,
     generation: Value,
     task: tokio::task::JoinHandle<()>,
-    waiting: Option<(String, oneshot::Sender<Value>)>,
+    waiting: Option<(String, oneshot::Sender<Value>, Value)>,
+    simulation: super::invasion::Cache,
 }
 static CURRENT: Mutex<Option<Listener>> = Mutex::new(None);
-fn nonce() -> Result<String, String> {
+pub(super) fn nonce() -> Result<String, String> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).map_err(|_| OFF)?;
     Ok(format!("{:032x}", u128::from_le_bytes(bytes)))
@@ -47,15 +48,32 @@ pub fn connected(auth: &Value) -> bool {
         .as_ref()
         .is_some_and(|l| !l.task.is_finished() && l.generation == auth["generation"])
 }
+// Resolve the validated pipe request by its single-use id. The webview never
+// supplies code, Memory, credentials or a substitute scenario to the worker.
+pub(super) fn scenario(id: &Value) -> Result<(Value, super::invasion::Cache), String> {
+    let guard = CURRENT.lock().unwrap();
+    let listener = guard.as_ref().ok_or(OFF)?;
+    let (waiting, tx, params) = listener.waiting.as_ref().ok_or(OFF)?;
+    if *id != *waiting
+        || tx.is_closed()
+        || !matches!(
+            params["name"].as_str(),
+            Some("invasion_setup" | "simulate_invasion")
+        )
+    {
+        return Err(LOST.into());
+    }
+    Ok((params.clone(), listener.simulation.clone()))
+}
 pub fn answer(data: Value, verify: bool) -> Reply {
     let mut guard = CURRENT.lock().unwrap();
     let listener = guard.as_mut().ok_or(OFF)?;
-    let (id, tx) = listener.waiting.as_ref().ok_or(OFF)?;
+    let (id, tx, _) = listener.waiting.as_ref().ok_or(OFF)?;
     if data["id"] != *id || tx.is_closed() {
         return Err(LOST.into());
     }
     if !verify {
-        let (_, tx) = listener.waiting.take().unwrap();
+        let (_, tx, _) = listener.waiting.take().unwrap();
         tx.send(data).map_err(|_| LOST)?;
     }
     Ok(json!(true))
@@ -101,7 +119,7 @@ async fn forward(
     {
         let mut guard = CURRENT.lock().unwrap();
         let l = guard.as_mut().filter(|l| l.id == key).ok_or(OFF)?;
-        l.waiting = Some((id.clone(), tx));
+        l.waiting = Some((id.clone(), tx, params.clone()));
     }
     channel
         .send(json!({"id":id,"shard":auth["shard"],"params":params}))
@@ -170,6 +188,7 @@ pub fn listen(dir: PathBuf, auth: Value, channel: Channel<Value>) -> Result<(), 
         generation,
         task,
         waiting: None,
+        simulation: Default::default(),
     });
     Ok(())
 }

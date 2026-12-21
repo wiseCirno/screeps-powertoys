@@ -1,4 +1,5 @@
 import {eachLimit} from './reads.js'
+import {powerState,signInfo} from './room-info.js'
 import {cutoff} from './archive.js'
 import {series,combine,roomSnapshot,coordinates,battleRows,rank,normalize,statement,expand,recipes} from './logic.js'
 const bin=10800000
@@ -59,6 +60,7 @@ export async function scanMap(call,user,progress=()=>{}){
   const {width,height}=await call('world')
   const all=coordinates(width,height)
   const rows=[],reservations=[],players=new Map(),mine=new Set(),badges=Object.create(null)
+  const roomInfo={},strongholds={}
   let tick=0,ownersAvailable=false
   const start=Date.now()
   for(let i=0;i<all.length;i+=2500){
@@ -67,9 +69,13 @@ export async function scanMap(call,user,progress=()=>{}){
     for(const p of Object.values(group.users||{}))if(p?.username&&p.badge)badges[p.username]=p.badge
     rows.push(...battleRows(group,rooms,user))
     for(const name of rooms){
-      const own=group.stats[name].own
+      const stat=group.stats[name],own=stat.own
+      const sign=signInfo(stat.sign,group.users)
+      const power=powerState(stat.isPowerEnabled??own?.isPowerEnabled)
+      if(sign||power!=null)roomInfo[name]={sign,power}
       if(!own?.user||!Number.isInteger(own.level)||own.level<0||own.level>8)continue
       const username=group.users[own.user]?.username
+      if(own.level>0&&(String(own.user)==='2'||username==='Invader'))strongholds[name]=own.level
       if(['2','3'].includes(String(own.user))||['Invader','Source Keeper'].includes(username))continue
       const self=!!user&&own.user===user
       if(self){
@@ -88,7 +94,7 @@ export async function scanMap(call,user,progress=()=>{}){
   if(Math.floor(start/bin)!==Math.floor(Date.now()/bin))throw 'incomplete'
   for(const row of rows)row.territory=mine.has(row.room)
   const owners=rankOwners([...players.values()])
-  return {width,height,tick,scanned:all.length,at:Date.now(),rows:rank(rows),reservations,ownersAvailable,owners,badges,badgeVersion:1}
+  return {width,height,tick,scanned:all.length,at:Date.now(),rows:rank(rows),reservations,ownersAvailable,owners,badges,badgeVersion:1,roomInfo,strongholds}
 }
 
 export function rankOwners(players){

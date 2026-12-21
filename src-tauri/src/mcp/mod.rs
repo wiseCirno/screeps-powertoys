@@ -1,4 +1,5 @@
 mod bridge;
+mod invasion;
 mod protocol;
 mod rankings;
 use crate::{Gateway, Reply};
@@ -337,6 +338,19 @@ pub async fn mcp_control(
         }
         "disconnect" if enabled => {
             bridge::stop();
+        }
+        "invasion" if enabled && auth["shard"] == shard && auth["live"] == true => {
+            drop(state);
+            let ticket = data.ok_or("invalid")?;
+            let (params, cache) = bridge::scenario(&ticket["id"])?;
+            return tokio::time::timeout(
+                std::time::Duration::from_secs(120),
+                invasion::run(&api, session, &shard, &params, &cache, || {
+                    bridge::answer(ticket.clone(), true).map(|_| ())
+                }),
+            )
+            .await
+            .map_err(|_| "Local simulation timed out. Try fewer ticks.")?;
         }
         "answer" | "verify" if enabled && auth["shard"] == shard && auth["live"] == true => {
             return bridge::answer(data.ok_or("invalid")?, action == "verify");

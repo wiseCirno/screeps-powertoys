@@ -3,7 +3,7 @@ import {MarkGithubIcon} from '@primer/octicons-react'
 import notices from '../THIRD_PARTY_NOTICES.txt?raw'
 import {useState,useEffect} from 'react'
 import {logDays,monitor} from './diagnostics.js'
-import {FileText,FolderOpen,Bell,ChevronRight,CircleUserRound,Database,Info,Search,Settings2,Sun,ArrowDown,ArrowUp,LoaderCircle,Check,RotateCcw,LogOut,ArrowUpRight,Palette} from 'lucide-react'
+import {FileText,FolderOpen,Bell,ChevronRight,CircleUserRound,Database,Map as MapIcon,Info,Search,Settings2,Sun,ArrowDown,ArrowUp,LoaderCircle,Check,RotateCcw,LogOut,ArrowUpRight,Palette} from 'lucide-react'
 import {FontPicker} from './components/font-picker.jsx'
 import {Picker,Row} from './components/controls.jsx'
 import {Button} from './components/ui/button'
@@ -17,6 +17,7 @@ import {filterSettings} from './navigation.js'
 import {t,languages} from './i18n.js'
 import {defaults,palettes,modes,validColor} from './theme.js'
 import {renderModes} from './map-rendering.js'
+import {mapDefaults,mapOptions,mapDurations,setMapOptions} from './map-cache.js'
 import {historyOptions,retentionDays} from './archive.js'
 import {lifetimes} from './snapshots.js'
 import {retention,configureCache,forgetViews,saveOptions,stored,save,desc,request} from './app.js'
@@ -151,12 +152,38 @@ function Diagnostics({lang}){
   </>
 }
 
+const cacheFields={terrain:'cacheTerrain',minerals:'cacheMinerals',buildings:'cacheBuildings',strongholds:'cacheStrongholds'}
+function MapCache({lang}){
+  const [values,show]=useState(mapOptions)
+  const [failed,fail]=useState(false)
+  function update(next){
+    try{setMapOptions(next);show(mapOptions());fail(false)}catch{fail(true)}
+  }
+  const times=Object.fromEntries(mapDurations.map(h=>{
+    const unit=h<24?'hour':h<720?'day':'month'
+    const count=h<24?h:h<720?h/24:h/720
+    return [h,h===-1?t('forever'):new Intl.NumberFormat(lang,{style:'unit',unit,unitDisplay:'long'}).format(count)]
+  }))
+  return <>
+    <h1>{t('mapCache')}</h1><p>{t('mapCacheHint')}</p>
+    <h2>{t('mapLifetime')}</h2>
+    {Object.entries(cacheFields).map(([key,field])=><Row name={t(field)} key={key}
+      hint={key==='buildings'?t('cacheBuildingsHint'):null}>
+      <Picker name={t(field)} items={times} value={values[key]} onChange={n=>update({...values,[key]:Number(n)})}/>
+    </Row>)}
+    <Row name={t('cacheCreeps')} hint={t('cacheLiveHint')}><span className="cacheTick">{t('everyTick')}</span></Row>
+    <Button variant="ghost" className="resetBtn" onClick={()=>update(mapDefaults)}><RotateCcw/>{t('reset')}</Button>
+    {failed&&<p className="error" role="alert">{t('cacheError')}</p>}
+  </>
+}
+
 const groups=[
   {key:'account',icon:CircleUserRound,fields:['remember','getToken','signout']},
   {key:'general',icon:Settings2,fields:['language','marketColor','workspace','shard','startup','startMinimized','tray','quickLimit','liftLimit','debugMode','preview']},
   {key:'appearance',icon:Sun,fields:['mode','palette','font','size','mapRendering',...renderModes.map(mode=>'render_'+mode),'motion','accent','bg','fg','personalize']},
   {key:'notifications',icon:Bell,fields:['notify','sendKey','chat','showSender','showPreview','testNotification']},
   {key:'localHistory',icon:Database,fields:['cacheTime','ledgerRetention','quoteRetention','cache']},
+  {key:'mapCache',icon:MapIcon,fields:['worldMap','mapMinerals','cacheCreeps','everyTick','forceMap',...Object.values(cacheFields)]},
   {key:'diagnostics',icon:FileText,fields:['saveLogs','logRetention','logFiles','clearLog','diagnosticsHint']},
   {key:'about',icon:Info,fields:['checkUpdate','autoCheck','licenses','GitHub']}
 ]
@@ -304,6 +331,7 @@ export function Settings({updates,active,select,onBack,theme,values,change,badge
           })}
           <p className="historyHint">{shard} · {t('historyHint')}</p>
         </>}
+        {active==='mapCache'&&<MapCache lang={lang}/>}
         {active==='diagnostics'&&<Diagnostics lang={lang}/>}
         {active==='about'&&<>
           <About updates={updates} lang={lang}/>
