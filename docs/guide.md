@@ -16,7 +16,7 @@
 <details>
 <summary>Market preview</summary>
 
-![Market showing price history, MACD, order book and sale suggestions](market.png)
+![Quotes, daily candles, MACD and market depth in the demo account](screenshots/v0.8.2/en/market.png)
 
 </details>
 
@@ -58,6 +58,10 @@ The Rust gateway sends the full token only to Screeps via HTTPS or its secure We
 - On an API limit, use the prompt above your avatar. For one-click confirmation, enable **Settings → General → One-click API limit approval** (off by default). This opens the [Screeps approval page](https://docs.screeps.com/auth-tokens.html) once per cooldown. Click Proceed on that page to request two hours without limits. Complete any required verification yourself. A failed write is never replayed.
 
 ### Local invasion simulator
+
+| Assign a route to each squad | Select a creep to check its range |
+| --- | --- |
+| ![The north squad heads for the base while the east squad approaches the controller](screenshots/v0.8.2/en/routes.png) | ![A ranged attacker's reach, body and boosts](screenshots/v0.8.2/en/range.png) |
 
 1. Open **World → Invasion simulator** from a room or choose a room in the sidebar. To use another room, type its code and press Enter. The desktop app defaults to **Active script** for your own rooms. Starting or stepping for the first time reads the active World branch and a copy of the shard's Memory. Simulation actions never send game commands. If the read or script fails, you can explicitly select **Basic defense**. Demo and other players' rooms use basic defense.
 2. Pick a highlighted edge tile or choose a side and coordinates. Leave rampart HP blank for the room's original values, enter zero to remove all ramparts or enter a common HP value. Constructed walls retain their own HP.
