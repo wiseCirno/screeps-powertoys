@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import vm from 'node:vm'
 import {bundle} from '../scripts/bundle-simulation.mjs'
 import {expandSquad,squadPreset} from '../ui/invasion-config.js'
+import {battalions} from '../simulation/groups.js'
 
 // Controlled fixtures only. The native application runs player code in a
 // dedicated process without the browser, Node or a bridge to the gateway.
@@ -26,6 +27,12 @@ function instance(){
   return async(input=null)=>JSON.parse(await ctx.dispatch(JSON.stringify(input)))
 }
 const object=(frame,id)=>frame.objects.find(o=>o._id===id)
+
+test('the simulation rejects unaffordable attackers before any enter the room',()=>{
+  const input=fixture('')
+  input.units[1].body=[...Array(22).fill({type:'claim'}),{type:'move'}]
+  assert.throws(()=>battalions(input),/Creep 2.*13250.*12900/)
+})
 
 test('multiple groups follow separate routes, block upgrades and form a full six by six assault',async()=>{
   const tick=instance()

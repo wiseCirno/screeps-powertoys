@@ -172,7 +172,7 @@ export default function Rooms({account,shard,paused,onBack,page,go,current,tick,
     {data||rooms.length||error?<WorldMap world={world} rooms={rooms} account={account} shard={shard}
       onRefresh={refresh} refreshing={refreshing} revision={attempt}
       hidden={!map||!!current||paused} onOpen={open}/>:map&&<Skeleton className="roomPending"/>}
-    {simulation&&<Invasion name={selected} nickname={prefs[selected]?.nickname}
+    {simulation&&<Invasion pending={!data&&!error} name={selected} nickname={prefs[selected]?.nickname}
       known={rooms.find(r=>r.name===selected)} {...{account,shard,paused}}/>}
     {children}
     {map&&current&&<RoomDetail key={account.session+':'+shard+':'+current+':'+(tick||'live')} tick={tick} room={room} account={account} shard={shard} paused={paused}

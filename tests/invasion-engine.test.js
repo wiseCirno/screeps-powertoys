@@ -11,6 +11,10 @@ const raider=unit('move','attack')
 const spawn={type:'spawn',x:8,y:25,hits:60}
 const raid=(objects,units=[raider],overrides={})=>createInvasion({terrain,entry,objects,units,...overrides})
 const attackers=frame=>frame.objects.filter(o=>o.user==='sim-attacker')
+test('the room preview rejects an impossible attacker even when given an expanded body',()=>{
+  assert.throws(()=>raid([spawn],[unit(...Array(22).fill('claim'),'move')]),/13250.*12900/)
+})
+
 function run(sim,limit=100){
   let frame=sim.snapshot()
   while(frame.status==='running'&&frame.tick<limit)frame=sim.step()

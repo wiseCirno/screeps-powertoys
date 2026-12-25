@@ -10,12 +10,11 @@ import {routeQuery,routeResult,resources,applyFill,discover,draft,quantityLimit,
 import {Resource} from './resource.jsx'
 import {Secondary} from './secondary.jsx'
 import {PlayerSearch} from './player-search.jsx'
-import {Slider} from 'radix-ui'
 import {Button} from './ui/button'
 import {Card} from './ui/card'
 import {Input} from './ui/input'
 import {Dialog,DialogContent,DialogDescription,DialogFooter,DialogTitle} from './ui/dialog'
-import {Picker,IconButton} from './controls.jsx'
+import {Picker,IconButton,ValueSlider} from './controls.jsx'
 import {Segment} from './navigation-controls.jsx'
 import './terminal.css'
 
@@ -136,11 +135,8 @@ export function Review({ticket,demo,shard,submit,close,pending,agent=false}){
 function Quantity({value,change,limit}){
   const current=Math.min(limit,Number(value)||0)
   return <div className="txAmount">
-    <Slider.Root aria-label={t('quantity')} value={[current]} onValueChange={([n])=>change(String(n))}
-      className="txRange" min={0} max={limit||1} step={1} disabled={!limit}>
-      <Slider.Track><Slider.Range/></Slider.Track>
-      <Slider.Thumb aria-label={t('quantity')} aria-valuetext={num(current)}/>
-    </Slider.Root>
+    <ValueSlider label={t('quantity')} value={current} text={num(current)} onChange={n=>change(String(n))}
+      min={0} max={limit||1} disabled={!limit}/>
     <div className="txSteps">
       {[.25,.5,.75,1].map(n=><Button key={n} disabled={!limit} variant="ghost" size="xs"
         onClick={()=>change(String(Math.max(1,Math.floor(n*limit))))}>{Math.round(n*100)}%</Button>)}

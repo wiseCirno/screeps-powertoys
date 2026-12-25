@@ -1,5 +1,5 @@
-import {Fragment,useContext,useImperativeHandle,useLayoutEffect,useMemo,useEffect,useRef,useState} from 'react'
-import {MapRendering} from '../map-rendering.js'
+import {Fragment,useImperativeHandle,useLayoutEffect,useMemo,useEffect,useRef,useState} from 'react'
+import {useMapRendering} from '../map-rendering.js'
 import {Pause,Play,RefreshCw,History,Minus,Plus,Radio,StepBack,StepForward} from 'lucide-react'
 import {Button} from './ui/button'
 import {IconButton} from './controls.jsx'
@@ -22,39 +22,50 @@ import {num} from '../common.js'
 import {t} from '../i18n.js'
 
 function MapCanvas({room,frame,player,frozen=false,preview=false,active=true,viewer,camera,selection}){
-  const rendering=useContext(MapRendering)
+  const rendering=useMapRendering()
   const host=useRef(null),engine=useRef(null),latest=useRef()
   const [status,set]=useState('loading'),[attempt,retry]=useState(0)
   latest.current={frame,frozen,selection,decorations:room.decorations}
-  const ready=!!(active&&frame&&room.terrain)
+  const ready=!!(rendering&&active&&frame&&room.terrain)
   useEffect(()=>{
     if(!ready){set('loading');return}
-    let disposed=false
+    const controller=new AbortController()
+    const {signal}=controller
     const layer=document.createElement('div')
     layer.className='roomLayer'
     host.current.appendChild(layer)
     set('loading')
-    import('../official-room.js').then(module=>disposed?null:module.startRoom(layer,room.terrain,player,rendering)).then(view=>{
-      if(disposed)return view?.dispose()
+    import('../official-room.js').then(module=>signal.aborted?null:module.startRoom(layer,room.terrain,player,rendering,signal)).then(view=>{
+      if(signal.aborted)return
       engine.current=view
       if(viewer)viewer.current=view
       if(camera?.current)view.camera(camera.current)
       view.draw(latest.current.frame,latest.current.frozen,latest.current.decorations)
       view.select(latest.current.selection)
       set('ready')
-    }).catch(()=>{if(!disposed)set('failed')})
-    return ()=>{
-      disposed=true
+    }).catch(()=>{
+      if(signal.aborted)return
+      controller.abort()
       if(viewer)viewer.current=null
-      engine.current?.dispose()
+      engine.current=null
+      set('failed')
+    })
+    return ()=>{
+      controller.abort()
+      if(viewer)viewer.current=null
       engine.current=null
       layer.remove()
     }
   },[room.terrain,player,ready,attempt,viewer,camera,rendering])
   useEffect(()=>{
     if(!ready||!engine.current)return
-    try{engine.current.draw(frame,frozen,room.decorations)}catch{set('failed')}
-  },[frame,frozen,ready,room.decorations])
+    try{engine.current.draw(frame,frozen,room.decorations)}catch{
+      engine.current.dispose()
+      engine.current=null
+      if(viewer)viewer.current=null
+      set('failed')
+    }
+  },[frame,frozen,ready,room.decorations,viewer])
   useEffect(()=>{engine.current?.select(selection)},[selection])
   const showing=ready&&status==='ready'
   return <div className="roomStage" ref={host} data-engine={ready?status:'loading'} aria-label={room.name} aria-busy={!showing}>
@@ -106,23 +117,24 @@ function RoomZoom({controls,display}){
 }
 
 export function RoomPlayback({account,shard,simulate,room,frames,player,live,onTile,selection,onFrame,neighbors,onOpen,archiveTick}){
+  const visible=!!useMapRendering()
   const [playback,setPlayback]=useState(()=>archiveTick?
     {history:frames,index:frames.findIndex(f=>f.tick===archiveTick),playing:false}:null)
   // Frame arrays are immutable. Keep this replay stable while the live window rolls.
   const frame=playback?playback.history[playback.index]:frames.at(-1)
   const editable=!!(frame&&room.terrain&&!playback&&['streamLive','demo'].includes(live.state))
-  const tools=useRoomTools({account,shard,room,frame,simulate,onTile,enabled:editable})
+  const tools=useRoomTools({account,shard,room,frame,simulate,onTile,enabled:editable,hidden:!!playback})
   useLayoutEffect(()=>{onFrame?.({frame,editable})},[frame,editable,onFrame])
   useEffect(()=>{
-    if(!playback?.playing)return
+    if(!visible||!playback?.playing)return
     const {index,history}=playback
     const timer=setTimeout(()=>setPlayback(index===history.length-1?
       {...playback,playing:false}:{...playback,index:index+1}),2200)
     return ()=>clearTimeout(timer)
-  },[playback])
+  },[playback,visible])
   return <>
     <RoomViewport {...{room,frame,player,neighbors,onOpen,selection}} frozen={!!playback&&!playback.playing}
-      onTile={tools.tap} placing={tools.placing} point={tools.point}
+      onTile={tools.tap} placing={tools.placing} point={tools.point} stroke={tools.stroke} draft={tools.draft}
       controlsBar={<ReplayControls frames={frames} live={live} playback={playback} archived={!!archiveTick}
         setPlayback={next=>archiveTick&&!next?onOpen(room.name):setPlayback(next)}/>}/>
     {tools.toolbar}
@@ -130,11 +142,13 @@ export function RoomPlayback({account,shard,simulate,room,frames,player,live,onT
 }
 
 // The viewport only knows about frames and input. Live editing stays in RoomPlayback.
-export function RoomViewport({room,frame,player,neighbors,onOpen,selection,frozen,onTile,placing,point,controlsBar,children}){
+export function RoomViewport({room,frame,player,neighbors,onOpen,selection,frozen,onTile,placing,point,stroke,draft,controlsBar,children}){
   const surface=useRef(null),plane=useRef(null),engine=useRef(null),camera=useRef(null)
   const controls=useRef(null),hit=useRef(onTile)
   const display=useRef(null),hoverTile=useRef(null)
+  const paint=useRef(stroke)
   hit.current=onTile
+  paint.current=stroke
   useLayoutEffect(()=>{
     const host=surface.current,board=plane.current
     let size,view=roomCenter()
@@ -150,7 +164,21 @@ export function RoomViewport({room,frame,player,neighbors,onOpen,selection,froze
     }
     const bounds={left:0,top:0,width:1,height:1}
     let highlighted=null
+    function cell(p){
+      const {x,y}=project(view,p,size)
+      return tileAt(bounds,x,y)
+    }
     const actions=bindCamera(host,{
+      stroke(p){
+        if(!paint.current||!engine.current)return
+        let from=cell(p)
+        if(!from)return
+        return next=>{
+          const to=cell(next)
+          if(to)paint.current?.(from||to,to)
+          from=to
+        }
+      },
       size:()=>size,view:()=>size&&view,limit:next=>limitRoom(next,size),reset:roomCenter,step:.06,
       update,
       highlight(p){
@@ -196,6 +224,8 @@ export function RoomViewport({room,frame,player,neighbors,onOpen,selection,froze
                 style={{color:partColors[type],left:(selection.point[0]-radius)*2+'%',top:(selection.point[1]-radius)*2+'%',
                   width:(2*radius+1)*2+'%',height:(2*radius+1)*2+'%'}}/>)}
             <i ref={hoverTile} className="hoverTile" aria-hidden="true" hidden/>
+            {draft?.map(([x,y])=><i key={x+50*y} className="placementTile plannedSite" aria-hidden="true"
+              style={{left:x*2+'%',top:y*2+'%'}}/>)}
             {point&&<i className="placementTile" aria-hidden="true"
               style={{left:point[0]*2+'%',top:point[1]*2+'%'}}/>}
           </div>
@@ -350,10 +380,18 @@ export function useMapRoom(known,name,demo){
 }
 
 export function RoomMap({room:source,shard,account,paused}){
-  const {room,frames,player,live}=useRoomSession(source,shard,account,paused,{keepHistory:false})
+  const preview=useRef(null)
+  const [near,setNear]=useState(false)
+  useEffect(()=>{
+    const observer=new IntersectionObserver(entries=>setNear(entries.at(-1).isIntersecting),{rootMargin:'96px'})
+    observer.observe(preview.current)
+    return ()=>observer.disconnect()
+  },[])
+  const inactive=paused||!near
+  const {room,frames,player,live}=useRoomSession(source,shard,account,inactive,{keepHistory:false})
   return <>
-    <div className="roomPreview">
-      <MapCanvas room={room} frame={frames.at(-1)} player={player} preview active={!paused}/>
+    <div className="roomPreview" ref={preview}>
+      <MapCanvas room={room} frame={frames.at(-1)} player={player} preview active={!inactive}/>
       <i className="mapState" data-state={live.state}>{t(live.state)}</i>
       <button type="button" data-open-room={room.name} aria-label={t('live')+' '+room.name}/>
     </div>

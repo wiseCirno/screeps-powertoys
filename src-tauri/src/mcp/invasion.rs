@@ -267,7 +267,8 @@ pub(super) async fn run(
         summaries[0]["preset"].clone()
     };
     let limit = args["ticks"].as_u64().unwrap_or(1500).clamp(1, 1500);
-    let mut worker = simulation::Worker::new().map_err(|_| "simFailed")?;
+    let mut worker =
+        simulation::Worker::new(&api.logs, "mcpSimulation").map_err(|_| "simFailed")?;
     let start = input.to_string();
     drop(input);
     let mut first = json!({});

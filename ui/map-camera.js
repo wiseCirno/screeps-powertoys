@@ -1,7 +1,7 @@
 // A room is one map unit. At 100% the entire room and all four navigation
 // strips fit on the shorter axis. The longer axis remains available for pans.
-// Allocate once for the window, never for the entire zoomed world.
-export const roomResolution=(width,dpr)=>Math.max(1600,Math.min(2304,Math.ceil(width*dpr/128)*128))
+// Round the displayed crop up, never allocate for the entire zoomed world.
+export const roomResolution=(width,dpr)=>Math.max(1024,Math.min(2304,Math.ceil(width*dpr/128)*128))
 export const roomCenter=()=>({x:.5,y:.5,scale:1})
 export function roomViewport(width,height){
   const side=Math.min(width,height)
@@ -30,8 +30,10 @@ export function roomLayout({x,y,scale},{unit,w,h}){
 export function roomCrop({side,span,dx,dy},previous){
   const visible=span/side,left=dx/side,top=dy/side
   const covers=(start,origin)=>start>=origin-1e-7&&start+visible<=origin+previous.width+1e-7
-  if(previous&&previous.width<=visible*1.55&&covers(left,previous.x)&&covers(top,previous.y))return previous
-  const width=Math.min(1,visible*1.25)
+  // Bound the extra area carried across zoom steps. An oversized crop
+  // allocates a larger color buffer and matching multisample attachments.
+  if(previous&&previous.width<=visible*1.28&&covers(left,previous.x)&&covers(top,previous.y))return previous
+  const width=Math.min(1,visible*1.2)
   const origin=start=>Math.max(0,Math.min(1-width,start-(width-visible)/2))
   return {x:origin(left),y:origin(top),width}
 }
@@ -55,9 +57,9 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const middle=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2})
 const reduced=()=>document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function bindCamera(surface,{size,view,limit,update,reset,tap,highlight,step=1,wheelRate=.002}){
+export function bindCamera(surface,{size,view,limit,update,reset,tap,highlight,stroke,step=1,wheelRate=.002}){
   const pointers=new Map()
-  let bounds,press,raf,target,origin,cursor=null,started,lastPaint,blockClick=false
+  let bounds,press,brush,raf,target,origin,cursor=null,started,lastPaint,blockClick=false
   function hover(p){
     cursor=p
     highlight?.(p)
@@ -112,6 +114,9 @@ export function bindCamera(surface,{size,view,limit,update,reset,tap,highlight,s
     pointers.set(e.pointerId,locate(e))
     blockClick=middleButton||pointers.size>1
     press=blockClick?null:{x:e.clientX,y:e.clientY,button}
+    // Only primary drags on a paintable cell draw. Middle-button pans,
+    // navigation buttons and two-finger gestures still use the camera.
+    brush=press&&!button?stroke?.(locate(e)):null
   }
   function pan(v,dx,dy){
     update(limit({...v,x:v.x-dx/v.scale,y:v.y-dy/v.scale}))
@@ -125,7 +130,8 @@ export function bindCamera(surface,{size,view,limit,update,reset,tap,highlight,s
     press=null
     hover(null)
     pointers.set(e.pointerId,p)
-    if(pointers.size===1)pan(view(),p.x-old.x,p.y-old.y)
+    if(brush)brush(p)
+    else if(pointers.size===1)pan(view(),p.x-old.x,p.y-old.y)
     else{
       const other=[...pointers.values()].find(a=>a!==p)
       const a=middle(other,old),b=middle(other,p)
@@ -138,6 +144,8 @@ export function bindCamera(surface,{size,view,limit,update,reset,tap,highlight,s
     const clicked=e.type==='pointerup'&&press&&dist(press,{x:e.clientX,y:e.clientY})<5
     blockClick=!clicked
     const onButton=press?.button
+    if(brush&&!clicked&&e.type==='pointerup')brush(locate(e))
+    brush=null
     press=null
     if(!pointers.size)bounds=null
     if(clicked&&!onButton)tap(locate(e))

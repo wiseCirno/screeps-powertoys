@@ -1,9 +1,9 @@
-import {useContext,useLayoutEffect,useMemo,useRef,useState} from 'react'
-import {MapRendering} from '../map-rendering.js'
+import {useLayoutEffect,useMemo,useRef,useState} from 'react'
+import {useMapRendering} from '../map-rendering.js'
 import {LocateFixed,Minus,Plus,RefreshCw,Layers} from 'lucide-react'
 import {IconButton,Picker} from './controls.jsx'
 import {t} from '../i18n.js'
-import {createTiles,paintWorld,worldGrid} from '../world-tiles.js'
+import {createTiles,paintWorld,worldGrid,releaseSectors} from '../world-tiles.js'
 import {mapDraw} from '../diagnostics.js'
 import {worldRead} from '../app.js'
 import {num} from '../common.js'
@@ -33,8 +33,9 @@ function Readout({world,shard,cursor,mode,value,tip}){
     <RoomSign sign={sign} badge={world.badges[sign?.username]}/>
   </div>
 }
-export function WorldMap({world,rooms,shard,account,onOpen,hidden,onRefresh,refreshing,revision}){
-  const rendering=useContext(MapRendering)
+export function WorldMap({world,rooms,shard,account,onOpen,hidden:covered,onRefresh,refreshing,revision}){
+  const rendering=useMapRendering()
+  const hidden=covered||!rendering
   const demo=account.demo
   const options=mapOptions()
   const sectors=useMemo(()=>new Map(),[account,shard,world.width,world.height,revision,options])
@@ -45,6 +46,15 @@ export function WorldMap({world,rooms,shard,account,onOpen,hidden,onRefresh,refr
   const prefs=useMemo(()=>worldPreferences(account,shard),[account,shard])
   const [initial]=useState(()=>prefs.view())
   const canvas=useRef(null),camera=useRef(initial),controls=useRef({}),highlight=useRef(null)
+  // A refreshed account, shard or unmounted map retires the whole cache.
+  // Ordinary data updates reuse the same sectors and camera.
+  useLayoutEffect(()=>{
+    const surface=canvas.current
+    return ()=>{
+      surface.width=surface.height=0
+      releaseSectors(sectors)
+    }
+  },[sectors])
   const [mode,choose]=useState('owners'),layer=useRef(mode)
   const [value,inspect]=useState(),[channels,subscribe]=useState([])
   const live=useLive(account,shard,null,hidden||!channels.length,packet=>controls.current.layout?.(packet),channels)
@@ -59,7 +69,13 @@ export function WorldMap({world,rooms,shard,account,onOpen,hidden,onRefresh,refr
   },[cursor,mode,value,hidden])
   const first=rooms[0]?.name
   useLayoutEffect(()=>{
-    if(hidden){subscribe([]);return}
+    if(hidden){
+      subscribe([])
+      // Keep the camera and packed sector cache, release GPU-backed rasters.
+      canvas.current.width=canvas.current.height=0
+      releaseSectors(sectors)
+      return
+    }
     point(null);report('');highlight.current.hidden=true
     const force=revision>completed.current
     if(force)report('loading')

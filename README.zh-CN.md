@@ -6,7 +6,7 @@ Screeps PowerToys 是为 Screeps World 玩家开发的非官方 Windows 桌面�
 
 ## 已实现的功能
 
-点击功能名称跳到对应章节，点击图片查看大图。所有截图均来自 0.8.2 版演示账号。
+点击功能名称跳到对应章节，点击图片查看大图。截图均使用内置演示账号。
 
 | [概览](#概览) | [世界地图](#浏览分片) | [市场与转账](#查看行情与核对交易) |
 | :---: | :---: | :---: |
@@ -18,12 +18,12 @@ Screeps PowerToys 是为 Screeps World 玩家开发的非官方 Windows 桌面�
 
 | [私信与设置](#使用桌面功能) | [本地入侵模拟](#本地入侵模拟) | [MCP 服务器](#mcp-服务器) |
 | :---: | :---: | :---: |
-| ![演示收件箱与会话](docs/screenshots/v0.8.2/zh-CN/messages.png) | ![演示房间中两支分队同时进攻，右栏显示升级封锁和各成员血量](docs/screenshots/v0.8.2/zh-CN/raid.png) | ![MCP 工具目录与客户端配置](docs/screenshots/v0.8.2/zh-CN/mcp.png) |
+| ![演示收件箱与会话](docs/screenshots/v0.8.2/zh-CN/messages.png) | ![演示房间中两支分队同时进攻，右栏显示成员血量](docs/screenshots/v0.8.5/zh-CN/fight.png) | ![MCP 工具目录与客户端配置](docs/screenshots/v0.8.2/zh-CN/mcp.png) |
 
 ## 快速开始
 
 1. 下载中文或英文 MSI 安装包，或直接运行便携 EXE。Windows x64 版本需要 WebView2，目前未签名。首次从 Screeps Atlas 升级请手动下载。
-2. **无需令牌即可体验。** 在登录页打开「设置 → 常规 → 调试模式」，返回登录页后选择演示账号。
+2. **无需令牌即可体验。** 在登录页打开「设置 → 常规 → 显示演示账号」，返回登录页后选择演示账号。
 3. 连接自己的账号时，在[官网生成受限令牌](https://screeps.com/a/#!/account/auth-tokens)，[按需配置权限](docs/guide.md#endpoint-access)。勾选记住登录后，令牌保存在 Windows 凭据管理器中。退出登录会保留本地行情和账单归档。
 
 ## 概览
@@ -48,11 +48,11 @@ Screeps PowerToys 是为 Screeps World 玩家开发的非官方 Windows 桌面�
 
 ## 查看房间与回放
 
-从概览、地图或排行榜进入房间。点选地块即可查看建筑及同格壁垒。可以回看最近收到的 60 帧，也能从 PvP 记录打开服务器仍保留的战斗回合。实时房间支持部分玩家装饰、双色旗帜和工地管理，拆除建筑需要输入房间名确认。
+从概览、地图或排行榜进入房间。点选地块即可查看建筑及同格壁垒。可以回看最近收到的 60 帧，也能从 PvP 记录打开服务器仍保留的战斗回合。实时房间支持部分玩家装饰、双色旗帜和工地管理。点选或拖画道路、壁垒等工地，预览后一次提交。拆除建筑时，在确认框中连点两次拆除按钮即可。
 
 | 回放时间轴 | 旗帜配色 | 建造与工地 |
 | :---: | :---: | :---: |
-| ![回放时间轴与控制器详情](docs/screenshots/v0.8.2/zh-CN/replay.png) | ![旗帜命名与配色](docs/screenshots/v0.8.2/zh-CN/flag.png) | ![建造选项与剩余名额](docs/screenshots/v0.8.2/zh-CN/build.png) |
+| ![回放时间轴与控制器详情](docs/screenshots/v0.8.2/zh-CN/replay.png) | ![旗帜命名与配色](docs/screenshots/v0.8.2/zh-CN/flag.png) | ![连续选中八格道路的建造预览](docs/screenshots/v0.8.5/zh-CN/roads.png) |
 
 ## 对比玩家与房间
 
@@ -74,7 +74,7 @@ Screeps PowerToys 是为 Screeps World 玩家开发的非官方 Windows 桌面�
 
 | 主题与地图渲染 | 诊断日志与保留时间 |
 | :---: | :---: |
-| ![主题与渲染设置](docs/screenshots/v0.8.2/zh-CN/appearance.png) | ![本地诊断日志设置](docs/screenshots/v0.8.2/zh-CN/diagnostics.png) |
+| ![主题与渲染设置](docs/screenshots/v0.8.2/zh-CN/appearance.png) | ![本地诊断日志设置](docs/screenshots/v0.8.5/zh-CN/diagnostics.png) |
 
 ## 本地入侵模拟
 
@@ -84,14 +84,14 @@ Screeps PowerToys 是为 Screeps World 玩家开发的非官方 Windows 桌面�
 
 | 分队路线 | 分队状态 |
 | :---: | :---: |
-| ![两支分队各自的进攻路线](docs/screenshots/v0.8.2/zh-CN/routes.png) | ![封锁升级与主基地进攻](docs/screenshots/v0.8.2/zh-CN/squads-fight.png) |
+| ![两支分队各自的进攻路线](docs/screenshots/v0.8.5/zh-CN/routes.png) | ![两支分队的本地模拟](docs/screenshots/v0.8.5/zh-CN/fight.png) |
 
 <details>
 <summary>展开查看部件强化与攻击范围</summary>
 
 | 身体部件与强化 | 攻击范围 |
 | :---: | :---: |
-| ![部件与强化配置](docs/screenshots/v0.8.2/zh-CN/body.png) | ![选中单位的攻击范围](docs/screenshots/v0.8.2/zh-CN/range.png) |
+| ![部件与强化配置](docs/screenshots/v0.8.5/zh-CN/body.png) | ![选中单位的攻击范围](docs/screenshots/v0.8.5/zh-CN/range.png) |
 
 </details>
 

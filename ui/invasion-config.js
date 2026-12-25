@@ -1,3 +1,22 @@
+import C from '@screeps/common/lib/constants.js'
+
+// Attackers can arrive from a different room. Use the largest possible
+// spawning room, never the defender's RCL, current energy or storage.
+export const partCosts=C.BODYPART_COST
+export const maxSpawnEnergy=C.CONTROLLER_STRUCTURES.spawn[8]*C.SPAWN_ENERGY_CAPACITY+
+  C.CONTROLLER_STRUCTURES.extension[8]*C.EXTENSION_ENERGY_CAPACITY[8]
+
+export function spawnCost(spec){
+  return partTypes.reduce((cost,type)=>cost+spec[type].count*partCosts[type],0)
+}
+
+// Also check expanded bodies, including repeated groups with different boosts.
+export function spawnBudgetIssue(body,name){
+  const energy=body.reduce((sum,p)=>sum+partCosts[p.type],0)
+  if(!Number.isFinite(energy))return 'Invalid body part'
+  return energy>maxSpawnEnergy?name+' costs '+energy+' energy. RCL 8 limit: '+maxSpawnEnergy+'.':''
+}
+
 // Order matters: exposed TOUGH parts absorb damage before movement and healing.
 export const boosts={
   tough:['GO','GHO2','XGHO2'],work:['ZH','ZH2O','XZH2O'],attack:['UH','UH2O','XUH2O'],
@@ -8,7 +27,7 @@ export const maxSquad=36,maxGroups=6,maxRoute=24
 const roles={
   // Ratios and source revisions are recorded in docs/assault.md.
   raider:{attack:25,move:25},
-  claimer:{tough:10,claim:30,move:10},
+  claimer:{tough:20,claim:20,move:10},
   duoBreaker:{tough:16,work:24,move:10},
   duoMedic:{tough:16,heal:24,move:10},
   quad:{tough:10,ranged_attack:18,move:10,heal:12},
@@ -56,7 +75,7 @@ export function partCount(spec){
   return partTypes.reduce((n,type)=>n+spec[type].count,0)
 }
 export function validCreep(spec){
-  return partCount(spec)<=50&&spec.move.count>0&&partTypes.every(type=>{
+  return partCount(spec)<=50&&spawnCost(spec)<=maxSpawnEnergy&&spec.move.count>0&&partTypes.every(type=>{
     const {count,boost}=spec[type]
     return Number.isInteger(count)&&count>=0&&(boost==='none'||boosts[type].includes(boost))
   })

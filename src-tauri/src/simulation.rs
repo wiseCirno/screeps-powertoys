@@ -64,12 +64,13 @@ pub(super) struct Run {
 }
 pub(crate) struct Worker {
     _child: Child,
+    _monitor: Option<crate::diagnostics::Job>,
     input: ChildStdin,
     output: BufReader<ChildStdout>,
 }
 
 impl Worker {
-    pub(crate) fn new() -> io::Result<Self> {
+    pub(crate) fn new(logs: &crate::diagnostics::Logs, role: &'static str) -> io::Result<Self> {
         let exe = std::env::current_exe()?;
         #[cfg(test)]
         let exe = exe
@@ -92,6 +93,7 @@ impl Worker {
         Ok(Self {
             input: child.stdin.take().unwrap(),
             output: BufReader::new(child.stdout.take().unwrap()),
+            _monitor: child.id().map(|id| logs.track(id, role)),
             _child: child,
         })
     }
@@ -247,7 +249,7 @@ async fn command(api: &Gateway, session: u64, id: u32, op: &str, input: Option<V
             .filter(|r| r.owner == owner)
             .ok_or("cancelled")?;
         run.seed = seed;
-        let mut worker = Worker::new().map_err(|_| "simFailed")?;
+        let mut worker = Worker::new(&api.logs, "simulation").map_err(|_| "simFailed")?;
         let mut frame = worker.exchange(&data.to_string()).await?;
         frame["branch"] = branch;
         if frame["status"] == "running" {
@@ -346,7 +348,7 @@ mod tests {
             let mut data = data;
             data["modules"] =
                 json!({"main":"module.exports.loop=()=>{if(Game.time>1)while(true){}}"});
-            let mut worker = Worker::new().unwrap();
+            let mut worker = Worker::new(&Default::default(), "simulation").unwrap();
             worker.exchange(&data.to_string()).await.unwrap();
             assert_eq!(worker.exchange("null").await.unwrap_err(), "simTimeout");
             drop(worker);

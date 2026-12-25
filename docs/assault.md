@@ -21,7 +21,7 @@ The simulator and MCP share one set of templates. These are adaptations for comp
 | `duo` | One dismantler and one healer, each with 16 TOUGH, 24 role parts and 10 MOVE | JonathanSafer [RCL 8 breaker and medic](https://github.com/JonathanSafer/screeps/blob/5707235a07bfc0ad2c644e08e73ddfd84f3da59c/src/config/types.ts#L337-L376) |
 | `scout`, `elite` | One unboosted melee scout or a tier 3 squad pairing a dismantler, melee fighter and siege ranger with three medics | Overmind [role patterns](https://github.com/bencbartlett/Overmind/blob/5eca49a0d988a1f810a11b9c73d4d8961efca889/src/creepSetups/setups.ts#L189-L352) scaled to 50 parts |
 | `siege` | A tier 2 dismantler, ranger and two medics | Original PowerToys control squad |
-| `claim` | One claimer with 10 TOUGH, 30 CLAIM and 10 MOVE, a ranged guard and two healers | PowerToys controller suppression |
+| `claim` | One claimer with 20 TOUGH, 20 CLAIM and 10 MOVE (12,700 energy), a ranged guard and two healers | PowerToys controller suppression |
 | `mass` | Nine sets of a dismantler, a quad ranger, a ranged guard and a healer, moving as one squad | PowerToys formation stress test |
 
 ## Design references

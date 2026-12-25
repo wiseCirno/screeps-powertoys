@@ -20,6 +20,14 @@
   position:absolute;width:2%;height:2%;background:color-mix(in srgb,var(--accent) 35%,transparent);
   outline:var(--pixel) solid var(--accent);outline-offset:calc(-1 * var(--pixel));pointer-events:none
 }
+.roomCapsule .iconBtn:disabled{opacity:.42}
+.roomNavigator .plannedSite{background:color-mix(in srgb,var(--accent) 54%,transparent)}
+.siteDraft{display:grid;gap:8px;pointer-events:auto;min-width:0}
+.siteDraft>div{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.siteDraft span,.siteDraft p{color:var(--muted);font-size:12px}
+.siteDraft span{margin-left:auto;font-family:var(--mono)}
+.siteDraft .siteSubmit[data-slot]{margin-left:auto;white-space:normal;height:auto;min-height:30px;font-size:12px;gap:5px;background:var(--accent);color:var(--on-accent);border-radius:8px;padding:5px 10px}
+.siteDraft button svg{width:15px;height:15px}
 .buildList{
   bottom:71px;width:min(284px,100% - 32px);max-height:min(550px,100% - 86px);
   display:flex;flex-direction:column;overflow:hidden;border-radius:14px;background:var(--raised)
@@ -51,7 +59,8 @@
 .objectStats .removeAction svg{width:14px;height:14px}
 .removalDialog .removeTarget{display:flex;align-items:center;flex-wrap:wrap;gap:8px;overflow-wrap:anywhere;padding:12px;background:var(--bg);border-radius:9px}
 .removeTarget svg{color:var(--error)}
-.removalDialog label strong{font:600 14px var(--mono);user-select:text}
+.removalDialog .confirmRemoval{min-width:9em}
+.removalDialog .placementActions .confirmRemoval[data-armed=false]{background:color-mix(in srgb,var(--error) 12%,var(--raised));color:var(--error)}
 .removalDialog .placementActions .confirmRemoval{background:#ac3434;color:#fff}
 .removalDialog .placementActions .confirmRemoval:enabled:hover{background:#c13c3c;color:#fff}
 .flagEditor{display:grid;align-items:center;gap:16px 20px;grid-template-columns:1fr 64px}

@@ -1,5 +1,15 @@
 import {Select,SelectTrigger,SelectContent,SelectItem,SelectValue} from './ui/select'
 import {Button} from './ui/button'
+import {Slider} from 'radix-ui'
+
+export function ValueSlider({label,value,text,onChange,min,max,disabled}){
+  return <Slider.Root className="valueSlider" value={[value]} onValueChange={([n])=>onChange(n)}
+    min={min} max={max} step={1} disabled={disabled}>
+    <Slider.Track><Slider.Range/></Slider.Track>
+    <Slider.Thumb aria-label={label} aria-valuetext={text}/>
+  </Slider.Root>
+}
+
 export function Picker({name,value,onChange,items,icon:Icon,cls='',menuClass='',disabled}){
   return <Select value={String(value)} onValueChange={onChange} disabled={disabled}>
     <SelectTrigger size="sm" aria-label={name} className={'picker '+cls}>

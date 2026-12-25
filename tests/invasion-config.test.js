@@ -1,18 +1,44 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {expandSquad,validCreep,squadPreset,presets,entrances,centerExit,rampartOverride,simulationFrame} from '../ui/invasion-config.js'
+import {expandSquad,validCreep,squadPreset,presets,entrances,centerExit,rampartOverride,simulationFrame,
+  maxSpawnEnergy,partCosts,spawnCost} from '../ui/invasion-config.js'
 
 test('all raid presets expand to legal, independent units with ordered boosts',()=>{
   for(const key of Object.keys(presets)){
     const squad=squadPreset(key)
     const units=expandSquad(squad)
     assert.equal(units.length,presets[key].length)
-    for(const unit of units)assert.ok(unit.body.length<=50&&unit.body.some(p=>p.type==='move'))
+    for(const [i,unit] of units.entries()){
+      assert.ok(unit.body.length<=50&&unit.body.some(p=>p.type==='move'))
+      const energy=unit.body.reduce((sum,p)=>sum+partCosts[p.type],0)
+      assert.equal(energy,spawnCost(squad[i]))
+      assert.ok(energy<=12900)
+    }
   }
   const elite=expandSquad(squadPreset('simElite'))
   assert.deepEqual(elite[0].body[0],{type:'tough',boost:'XGHO2'})
   assert.deepEqual(elite[1].body.at(-1),{type:'heal',boost:'XLHO2'})
   assert.notEqual(elite[1].body,elite[3].body)
+})
+
+test('spawn energy is a per-creep cap, separate from size and boost costs',()=>{
+  assert.equal(maxSpawnEnergy,12900)
+  const [spec]=squadPreset('simClaim')
+  assert.deepEqual([spec.tough.count,spec.claim.count,spec.move.count],[20,20,10])
+  assert.equal(spawnCost(spec),12700)
+  spec.tough.count=10
+  spec.claim.count=30
+  assert.equal(spawnCost(spec),18600)
+  assert.equal(validCreep(spec),false)
+  assert.equal(expandSquad([spec]),null)
+  spec.claim.count=21
+  spec.move.count=6
+  spec.tough.count=0
+  assert.equal(spawnCost(spec),12900)
+  assert.equal(expandSquad([spec,spec]).length,2)
+  spec.tough.count=1
+  assert.equal(spawnCost(spec),12910)
+  assert.equal(validCreep(spec),false)
 })
 
 test('invalid boosts, missing movement, invalid counts and teams without damage are blocked',()=>{

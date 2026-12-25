@@ -50,12 +50,6 @@
 .txTop b{font:600 12px var(--mono);color:var(--fg)}
 .txPriceBook .txDepth{grid-template-columns:1fr 1.2fr 1fr}
 .txBook .txDepth{padding-inline-start:12px}
-.txRange{display:flex;position:relative;align-items:center;touch-action:none;user-select:none;height:24px;cursor:pointer;margin-inline:7px}
-.txRange>span:first-child{height:5px;flex:1;position:relative;border-radius:5px;background:var(--edge)}
-.txRange>span:first-child>span{position:absolute;height:100%;background:var(--accent);border-radius:inherit}
-.txRange [role=slider]{display:block;width:15px;height:15px;border-radius:50%;background:var(--accent);box-shadow:0 1px 3px #0003;transition:transform .14s}
-.txRange [role=slider]:is(:hover,:focus-visible){transform:scale(1.22)}
-.txRange[data-disabled]{opacity:.45;cursor:default}
 .txSteps{display:flex;align-items:center;flex-wrap:wrap;gap:2px;color:var(--muted);font-size:12px}
 .txSteps span{margin-left:auto}
 .txSteps b{color:var(--fg);font-family:var(--mono)}

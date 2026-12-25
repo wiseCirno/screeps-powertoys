@@ -1,5 +1,6 @@
 use crate::Gateway;
 use serde_json::Value;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::{collections::HashMap, sync::Mutex, time::Duration};
 use tauri::{
     menu::{Menu, MenuItem},
@@ -10,7 +11,10 @@ use tauri_plugin_notification::NotificationExt;
 
 const TRAY: &str = "powertoys";
 #[derive(Default)]
-pub struct Desktop(Mutex<Watch>);
+pub struct Desktop {
+    watch: Mutex<Watch>,
+    webview_hidden: AtomicBool,
+}
 
 #[derive(Default)]
 struct Watch {
@@ -87,8 +91,69 @@ fn restore(app: &AppHandle) {
         if window.is_minimized().unwrap_or(false) {
             let _ = window.unminimize();
         }
+        set_webview_hidden(app, false);
         let _ = window.set_focus();
     }
+}
+
+#[cfg(windows)]
+#[test]
+#[ignore = "requires an interactive Windows session"]
+fn webview_visibility_round_trip() {
+    use tauri::{WebviewUrl, WebviewWindowBuilder};
+    let mut context = tauri::generate_context!();
+    context.config_mut().app.windows.clear();
+    let app = tauri::Builder::default()
+        .any_thread()
+        .manage(Desktop::default())
+        .on_window_event(window_event)
+        .setup(|app| {
+            let window = WebviewWindowBuilder::new(
+                app,
+                "main",
+                WebviewUrl::External("about:blank".parse()?),
+            )
+            .data_directory(std::env::temp_dir().join("powertoys-visibility-test"))
+            .skip_taskbar(true)
+            .focused(false)
+            .position(-4000., 0.)
+            .build()?;
+            std::thread::spawn(move || {
+                let app = window.app_handle();
+                let verify = |expected| {
+                    for _ in 0..30 {
+                        let (tx, rx) = std::sync::mpsc::channel();
+                        window
+                            .with_webview(move |view| {
+                                let mut visible = windows::core::BOOL::default();
+                                // SAFETY: the controller and output live for this UI-thread call.
+                                unsafe { view.controller().IsVisible(&mut visible) }.unwrap();
+                                let _ = tx.send(visible.as_bool());
+                            })
+                            .unwrap();
+                        if rx.recv_timeout(Duration::from_secs(1)).ok() == Some(expected) {
+                            return true;
+                        }
+                        std::thread::sleep(Duration::from_millis(50));
+                    }
+                    false
+                };
+                let ok = verify(true)
+                    && window.minimize().is_ok()
+                    && verify(false)
+                    && window.unminimize().is_ok()
+                    && verify(true)
+                    && window.hide().is_ok();
+                set_webview_hidden(app, true);
+                let hidden = verify(false);
+                restore(app);
+                app.exit(i32::from(!(ok && hidden && verify(true))));
+            });
+            Ok(())
+        })
+        .build(context)
+        .unwrap();
+    assert_eq!(app.run_return(|_, _| {}), 0);
 }
 
 #[cfg(windows)]
@@ -140,14 +205,43 @@ fn sample_toast() {
     assert_eq!(app.run_return(|_, _| {}), 0);
 }
 
-pub fn close(window: &tauri::Window, event: &WindowEvent) {
-    if let WindowEvent::CloseRequested { api, .. } = event {
-        if window.label() != "main" {
-            return;
+// Hiding the top-level HWND alone leaves the WebView2 controller visible.
+// Signal the child too so visibilitychange stops rendering and live streams.
+// Keep the JS runtime alive for MCP and native notifications.
+fn set_webview_hidden(app: &AppHandle, hidden: bool) {
+    let Some(desktop) = app.try_state::<Desktop>() else {
+        return;
+    };
+    if desktop.webview_hidden.load(Ordering::Relaxed) == hidden {
+        return;
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        let view = window.as_ref();
+        let result = if hidden { view.hide() } else { view.show() };
+        if result.is_ok() {
+            desktop.webview_hidden.store(hidden, Ordering::Relaxed);
         }
+    }
+}
+
+pub fn window_event(window: &tauri::Window, event: &WindowEvent) {
+    if window.label() != "main" {
+        return;
+    }
+    if let WindowEvent::Resized(size) = event {
+        if size.width == 0 || size.height == 0 {
+            set_webview_hidden(window.app_handle(), true);
+        } else if window.is_visible().unwrap_or(false) {
+            set_webview_hidden(window.app_handle(), false);
+        }
+    } else if matches!(event, WindowEvent::Focused(true)) {
+        set_webview_hidden(window.app_handle(), false);
+    }
+    if let WindowEvent::CloseRequested { api, .. } = event {
         #[cfg(windows)]
         crate::placement::save(window.app_handle());
         if window.app_handle().tray_by_id(TRAY).is_some() && window.hide().is_ok() {
+            set_webview_hidden(window.app_handle(), true);
             api.prevent_close();
         }
     }
@@ -251,7 +345,7 @@ pub fn desktop_options(
     let tray_result = tray(&app, minimize, &open, &quit).map_err(|_| "trayError".to_string());
     let seq = {
         let desktop = app.state::<Desktop>();
-        let mut watch = desktop.0.lock().unwrap();
+        let mut watch = desktop.watch.lock().unwrap();
         watch.preview = Preview {
             show_sender,
             show_preview,
@@ -268,11 +362,11 @@ pub fn desktop_options(
         tauri::async_runtime::spawn(async move {
             let desktop = app.state::<Desktop>();
             let mut inbox = Inbox::default();
-            while desktop.0.lock().unwrap().generation == seq {
+            while desktop.watch.lock().unwrap().generation == seq {
                 let api = app.state::<Gateway>();
                 let response = crate::inbox(&api, session, false).await;
                 let preview = {
-                    let watch = desktop.0.lock().unwrap();
+                    let watch = desktop.watch.lock().unwrap();
                     if watch.generation != seq {
                         break;
                     }

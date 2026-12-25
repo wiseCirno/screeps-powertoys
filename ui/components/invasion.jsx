@@ -3,7 +3,8 @@ import {Play,Pause,RefreshCw,RotateCcw,StepForward,Plus,Copy,Trash2,Pencil,Shiel
 import {Button} from './ui/button'
 import {Input} from './ui/input'
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from './ui/dialog'
-import {IconButton,Picker} from './controls.jsx'
+import {Skeleton} from './ui/skeleton'
+import {IconButton,Picker,ValueSlider} from './controls.jsx'
 import {RoomViewport,useMapRoom,useRoomArt} from './room-viewer.jsx'
 import {ObjectDetails} from './object-details.jsx'
 import {useLive} from '../use-live.js'
@@ -11,7 +12,7 @@ import {withSampleSites} from '../room-actions.js'
 import {roomTerrain,desc,request} from '../app.js'
 import {advanceRoom,liveObjects,visibleObjects,sampleFrame} from '../live-data.js'
 import {createInvasion} from '../invasion-engine.js'
-import {boosts,partTypes,presets,partCount,bodyGroups,validCreep,squadPreset,expandSquad,entrances,
+import {boosts,partTypes,presets,partCount,partCosts,spawnCost,maxSpawnEnergy,bodyGroups,validCreep,squadPreset,expandSquad,entrances,
   centerExit,maxSquad,maxGroups,maxRoute,groupIssue,validRoute,rampartOverride,simulationFrame} from '../invasion-config.js'
 import {partColors,objectsAt} from '../room-info.js'
 import {num} from '../common.js'
@@ -29,23 +30,30 @@ const groupPreset=preset=>({preset,squad:squadPreset(preset),route:[],mission:pr
 
 function EditUnit({index,spec,save,close}){
   const [draft,set]=useState(spec)
+  const count=partCount(draft),energy=spawnCost(draft),valid=validCreep(draft)
   function change(type,patch){set({...draft,[type]:{...draft[type],...patch}})}
   return <Dialog open onOpenChange={v=>{if(!v)close()}}>
     <DialogContent className="roomDialog unitEditor">
       <DialogTitle>{nameOf(index)} · {t('parts')}</DialogTitle>
       <DialogDescription>{t('simMoveHint')}</DialogDescription>
-      <form onSubmit={e=>{e.preventDefault();if(validCreep(draft))save(draft)}}>
+      <form onSubmit={e=>{e.preventDefault();if(valid)save(draft)}}>
         {partTypes.map(type=><div key={type}>
-          <label htmlFor={'sim-'+type}><i style={{background:partColors[type]}}/>{type.toUpperCase()}</label>
+          <label htmlFor={'sim-'+type}><i style={{background:partColors[type]}}/>{type.toUpperCase()}
+            <small aria-hidden="true">{partCosts[type]}</small>
+          </label>
           <Input id={'sim-'+type} type="number" min="0" max="50" value={draft[type].count||''} placeholder="0"
             onChange={e=>change(type,{count:Number(e.target.value)})}/>
           <Picker disabled={!boosts[type].length} name={type+' · '+t('roomBoost')} menuClass="mapMenu" items={{none:t('none'),...options(boosts[type])}}
             value={draft[type].boost} onChange={boost=>change(type,{boost})}/>
         </div>)}
+        <section className="simBudget" role="status" aria-atomic="true">
+          <span data-error={count>50||!draft.move.count}>{t('parts')} <b>{count} / 50</b></span>
+          <span data-error={energy>maxSpawnEnergy}>{t('energy')} · RCL 8 <b>{num(energy)} / {num(maxSpawnEnergy)}</b></span>
+          {energy>maxSpawnEnergy&&<span data-error="true">{t('simOverBudget')}</span>}
+        </section>
         <div className="placementActions">
-          <b role="status" data-error={!validCreep(draft)}>{partCount(draft)} / 50</b>
           <Button type="button" variant="ghost" onClick={close}>{t('roomCancel')}</Button>
-          <Button type="submit" disabled={!validCreep(draft)}>{t('apply')}</Button>
+          <Button type="submit" disabled={!valid}>{t('apply')}</Button>
         </div>
       </form>
     </DialogContent>
@@ -323,14 +331,13 @@ function Battle({room,source,player,account,shard,paused,config,configure,refres
     <div className="simView">
       {entry?<Battlefield {...{room,frame,player,teams,index,exits,select,locked,running,state,drawing,addPoint}}/>:
         <p className="simNotice">{t('simNoExit')}</p>}
-      {collapsed&&toggle}
     </div>
-    <aside id="simulation-panel" className="simPanel" hidden={collapsed} aria-label={t('invasion')}>
+    {toggle}
+    <aside id="simulation-panel" className="simPanel" inert={collapsed} aria-label={t('invasion')}>
       <div className="simRoom">
         <b title={roomLabel}>{roomLabel}</b>
         <span title={t('simLocal')}><ShieldCheck size={14}/>{t('simLocal')}</span>
         <IconButton icon={RefreshCw} label={t('simReload')} title={t('simReload')} onClick={refresh}/>
-        {!collapsed&&toggle}
       </div>
       <div className="simHeadline">
         <b role="status" data-outcome={state?.status}>{title}</b>
@@ -342,8 +349,10 @@ function Battle({room,source,player,account,shard,paused,config,configure,refres
         </Button>
         <IconButton icon={StepForward} label={t('nextTick')} title={t('nextTick')} disabled={!!issue||running||finished||loading} onClick={()=>start(true)}/>
         <IconButton icon={RotateCcw} label={t('simReset')} title={t('simReset')} disabled={!locked} onClick={reset}/>
-        <label title={t('simSpeed')}><input type="range" min="1" max="20" value={speed} aria-label={t('simSpeed')}
-          onChange={e=>set({speed:Number(e.target.value)})}/><b>{speed}×</b></label>
+        <div className="simSpeed" title={t('simSpeed')}>
+          <ValueSlider label={t('simSpeed')} value={speed} text={speed+'×'} min={1} max={20} onChange={speed=>set({speed})}/>
+          <b>{speed}×</b>
+        </div>
       </div>
       <div className="simSettings" key={locked?'report':'setup'}>
       {failure&&<p role="alert">{failure}</p>}
@@ -426,6 +435,21 @@ function Battle({room,source,player,account,shard,paused,config,configure,refres
   </div>
 }
 
+function SimulationSkeleton({collapsed=false}){
+  return <div className="simLayout simPending" data-collapsed={collapsed}
+    role="status" aria-busy="true" aria-label={t('loading')}>
+    <div className="simView"><Skeleton className="simRoomPlaceholder"/></div>
+    <div className="simPanel" aria-hidden="true">
+      <div className="simRoom"><Skeleton/><Skeleton/></div>
+      <div className="simControls"><Skeleton/><Skeleton/></div>
+      <div className="simSettings">
+        <section className="simStats">{[0,1,2,3].map(n=><Skeleton key={n}/>)}</section>
+        {[0,1,2,3,4,5].map(n=><div className="simField" key={n}><Skeleton/><Skeleton/></div>)}
+      </div>
+    </div>
+  </div>
+}
+
 // Subscribe just long enough to copy the initial full frame. No further game
 // packets or intents are used during a run, on reset, or on speed changes.
 function Snapshot({name,nickname,known,account,shard,paused,refresh,config,configure}){
@@ -455,16 +479,16 @@ function Snapshot({name,nickname,known,account,shard,paused,refresh,config,confi
   },[account,shard,name,terrain,paused])
   const issue=error||(!source&&['network','streamLimit','limited','denied'].includes(live.state)&&t(live.state))
   if(issue)return <div className="simNotice" role="alert">{issue}<Button variant="secondary" onClick={refresh}>{t('retry')}</Button></div>
-  if(!source||!terrain)return <div className="simNotice" role="status">{t('loading')}</div>
+  if(!source||!terrain)return <SimulationSkeleton collapsed={config.collapsed}/>
   return <Battle room={{name,terrain,decorations}} {...{source,player,account,shard,paused,config,configure,refresh,nickname}}/>
 }
 
-export function Invasion({name,nickname,known,account,shard,paused}){
+export function Invasion({name,nickname,known,account,shard,paused,pending}){
   const [version,retry]=useState(0)
   const [config,configure]=useState(()=>({groups:[groupPreset('simQuad')],hp:'',speed:5}))
   function refresh(){retry(n=>n+1)}
   return <div className="invasion">
     {name?<Snapshot key={[account.session,shard,name,version].join(':')} {...{name,nickname,known,account,shard,paused,refresh,config,configure}}/>:
-      <div className="simNotice">{t('findRoom')}</div>}
+      pending?<SimulationSkeleton collapsed={config.collapsed}/>:<div className="simNotice">{t('findRoom')}</div>}
   </div>
 }

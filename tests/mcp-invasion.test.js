@@ -40,7 +40,7 @@ test('MCP keeps orders, body limits and route coordinates separate for each grou
   const a=invasionOptions({groups:[{mission:'controller',route:[[4,15],[6,20]]},{preset:'mass'}]})
   assert.deepEqual(a.groups.map(g=>g.units.length),[4,36])
   assert.deepEqual(a.groups.map(g=>g.mission),['controller','base'])
-  assert.equal(a.groups[0].units[0].body.filter(p=>p.type==='claim').length,30)
+  assert.equal(a.groups[0].units[0].body.filter(p=>p.type==='claim').length,20)
   assert.equal(a.groups[1].route.length,0)
   assert.equal(invasionOptions({groups:[{squad:Array(36).fill('move attack')},{squad:['move claim'],mission:'controller'}]}).groups[1].units.length,1)
   for(const args of [{groups:[]},{groups:Array(7).fill({})},{groups:[{}],side:'N'},
@@ -48,6 +48,15 @@ test('MCP keeps orders, body limits and route coordinates separate for each grou
     {groups:[{route:[[40,0]]}]},{groups:[{route:[[2.5,5]]}]},{groups:[{route:Array(25).fill([1,3])}]},
     {groups:[{mission:'controller',squad:['claim:XGHO2 move']}]}
   ])assert.throws(()=>invasionOptions(args))
+})
+
+test('MCP sums all groups of parts for each creep before admitting it',()=>{
+  const exact='10*claim 3*move 11*claim 3*move:XZHO2'
+  assert.equal(invasionUnits({squad:[exact,exact]}).length,2)
+  assert.throws(()=>invasionUnits({squad:['10*tough:XGHO2 30*claim 10*move:XZHO2']}),/18600.*12900/)
+  assert.throws(()=>invasionOptions({groups:[{preset:'quad'},
+    {mission:'controller',squad:[exact,exact+' tough']}]}),/Creep 2.*12910.*12900/)
+  assert.throws(()=>invasionUnits({squad:['20*claim 4*heal 1*move']}),/13050.*12900/)
 })
 
 test('attack range uses live body parts and distinguishes dismantling from melee',()=>{

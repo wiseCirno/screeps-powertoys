@@ -727,7 +727,7 @@ fn main() {
         .plugin(tauri_plugin_notification::init())
         .manage(desktop::Desktop::default())
         .manage(resize::Gesture::default())
-        .on_window_event(desktop::close)
+        .on_window_event(desktop::window_event)
         .manage(Gateway::new())
         .setup(|app| {
             diagnostics::start(app.handle());
@@ -736,6 +736,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             diagnostics::diagnostics,
             diagnostics::diagnostics_sample,
+            diagnostics::diagnostics_view,
             startup::startup,
             startup::show_main,
             mcp::mcp_control,
@@ -839,6 +840,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn session_survives_restart_and_honors_opt_out() {
+        let _store = vault::TEST_STORE.lock().unwrap_or_else(|e| e.into_inner());
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()

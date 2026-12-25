@@ -1,5 +1,5 @@
 import {structures} from './room-actions.js'
-import {boosts} from './invasion-config.js'
+import {boosts,spawnBudgetIssue} from './invasion-config.js'
 
 // Local raid model. No game intents, live clocks or random choices. One step
 // uses the parts that were alive at its start, then resolves HP and movement.
@@ -122,6 +122,8 @@ export function createInvasion({terrain,objects,units,entry,rampartHits}){
   const room=objects.find(o=>o.room)?.room
   const queue=units.map(({name,body},index)=>{
     if(!body.length||body.length>50)throw new RangeError('Invalid creep body')
+    const issue=spawnBudgetIssue(body,name)
+    if(issue)throw new RangeError(issue)
     const hits=body.length*100
     return {_id:'sim-unit-'+index,type:'creep',user:attacker,name,room,...point(entry),hits,hitsMax:hits,
       body:body.map(({type,boost})=>({type,boost,hits:100})),fatigue:0,ageTime:1500,store:{},storeCapacity:0,actionLog:{}}

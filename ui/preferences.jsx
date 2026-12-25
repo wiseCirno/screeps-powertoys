@@ -2,7 +2,7 @@ import {intervals,project} from './updates.js'
 import {MarkGithubIcon} from '@primer/octicons-react'
 import notices from '../THIRD_PARTY_NOTICES.txt?raw'
 import {useState,useEffect} from 'react'
-import {logDays,monitor} from './diagnostics.js'
+import {logDays,logLevel,logSettings,monitor} from './diagnostics.js'
 import {FileText,FolderOpen,Bell,ChevronRight,CircleUserRound,Database,Map as MapIcon,Info,Search,Settings2,Sun,ArrowDown,ArrowUp,LoaderCircle,Check,RotateCcw,LogOut,ArrowUpRight,Palette} from 'lucide-react'
 import {FontPicker} from './components/font-picker.jsx'
 import {Picker,Row} from './components/controls.jsx'
@@ -123,21 +123,23 @@ function Diagnostics({lang}){
       if(result){
         show(result)
         if(action==='clear'){monitor(false);setCleared(true)}
-        monitor(result.enabled,request)
+        monitor(result.enabled,request,result.debug)
       }
     }catch{fail(true)}finally{pending(false)}
   }
   useEffect(()=>{update('status')},[])
+  const level=logLevel(config)
   const durations=Object.fromEntries(logDays.map(n=>[n,new Intl.NumberFormat(lang,{style:'unit',unit:'day',unitDisplay:'long'}).format(n)]))
   return <>
     <h1>{t('diagnostics')}</h1>
-    <Row name={t('saveLogs')} hint={t('diagnosticsHint')}>
-      <Switch disabled={!config||busy} aria-label={t('saveLogs')} checked={!!config?.enabled}
-        onCheckedChange={enabled=>update('set',{enabled,days:config.days})}/>
+    <Row name={t('logLevel')} hint={<>{t('diagnosticsHint')}<br/>{t('debugLogsHint')}</>}>
+      <Picker disabled={!config||busy} name={t('logLevel')} value={level}
+        items={{off:t('logsOff'),standard:t('render_standard'),debug:t('debugMode')}}
+        onChange={next=>update('set',logSettings(next,config.days))}/>
     </Row>
     <Row name={t('logRetention')} hint={t('logLimit')}>
       <Picker disabled={!config||busy} name={t('logRetention')} items={durations} value={config?.days??7}
-        onChange={n=>update('set',{enabled:config.enabled,days:Number(n)})}/>
+        onChange={n=>update('set',logSettings(level,Number(n)))}/>
     </Row>
     <Row name={t('logFiles')} hint={t('localLogs')}>
       <Button variant="outline" size="sm" disabled={busy||!config} onClick={()=>update('open')}><FolderOpen/>{t('openLogs')}</Button>
@@ -179,12 +181,12 @@ function MapCache({lang}){
 
 const groups=[
   {key:'account',icon:CircleUserRound,fields:['remember','getToken','signout']},
-  {key:'general',icon:Settings2,fields:['language','marketColor','workspace','shard','startup','startMinimized','tray','quickLimit','liftLimit','debugMode','preview']},
+  {key:'general',icon:Settings2,fields:['language','marketColor','workspace','shard','startup','startMinimized','tray','quickLimit','liftLimit','showDemo','preview']},
   {key:'appearance',icon:Sun,fields:['mode','palette','font','size','mapRendering',...renderModes.map(mode=>'render_'+mode),'motion','accent','bg','fg','personalize']},
   {key:'notifications',icon:Bell,fields:['notify','sendKey','chat','showSender','showPreview','testNotification']},
   {key:'localHistory',icon:Database,fields:['cacheTime','ledgerRetention','quoteRetention','cache']},
   {key:'mapCache',icon:MapIcon,fields:['worldMap','mapMinerals','cacheCreeps','everyTick','forceMap',...Object.values(cacheFields)]},
-  {key:'diagnostics',icon:FileText,fields:['saveLogs','logRetention','logFiles','clearLog','diagnosticsHint']},
+  {key:'diagnostics',icon:FileText,fields:['logLevel','debugMode','debugLogsHint','logRetention','logFiles','clearLog','diagnosticsHint']},
   {key:'about',icon:Info,fields:['checkUpdate','autoCheck','licenses','GitHub']}
 ]
 function PreferencesNav({active,select,account,badge}){
@@ -288,8 +290,8 @@ export function Settings({updates,active,select,onBack,theme,values,change,badge
           <Row name={t('tray')} hint={t('trayHint')}>
             <Switch checked={options.tray} aria-label={t('tray')} onCheckedChange={v=>changeOption('tray',v)}/>
           </Row>
-          <Row name={t('debugMode')} hint={t('debugHint')}>
-            <Switch checked={options.debug} aria-label={t('debugMode')} onCheckedChange={v=>changeOption('debug',v)}/>
+          <Row name={t('showDemo')} hint={t('demoHint')}>
+            <Switch checked={options.showDemo} aria-label={t('showDemo')} onCheckedChange={v=>changeOption('showDemo',v)}/>
           </Row>
           {trayError&&<p className="error" role="alert">{t('trayError')}</p>}
         </>}

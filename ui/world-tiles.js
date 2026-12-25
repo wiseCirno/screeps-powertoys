@@ -1,4 +1,5 @@
 import {badgeIcon} from './badge.js'
+import {trackGraphics} from './diagnostics.js'
 import {terrainCache,mineralCache} from './map-terrain.js'
 import {mapAge,mapEpoch} from './map-cache.js'
 import {layoutPreviews} from './map-layout.js'
@@ -23,11 +24,26 @@ function surface(width){
   c.width=c.height=width
   return c
 }
+// A close-up overlay can hold a 1600² backing store. Drop its pixels when
+// it leaves the working set rather than waiting for DOM garbage collection.
+function dropOverlay(block){
+  if(block.overlay)block.overlay.tile.width=0
+  block.overlay=null
+}
+function releaseBlock(block){
+  dropOverlay(block)
+  if(block.terrain)block.terrain.width=0
+  if(block.preview)block.preview.width=0
+}
+export function releaseSectors(sectors){
+  for(const block of sectors.values())releaseBlock(block)
+  sectors.clear()
+}
 
 // One 500×500 surface replaces up to 100 separate images and requests.
 // Rasterize once on arrival, then discard the 250,000-character terrain batch.
-function terrainTile(values){
-  const tile=surface(500),g=tile.getContext('2d'),pixels=g.createImageData(500,500)
+function terrainTile(values,tile=surface(500)){
+  const g=tile.getContext('2d'),pixels=g.createImageData(500,500)
   const rgba=new Uint32Array(pixels.data.buffer)
   const palette=[0xff292929,0xff050505,0xff162123,0xff050505]
   for(let n=0;n<100;n++){
@@ -92,6 +108,18 @@ const sectorKey=(x,y)=>Math.floor(x/10)*10+','+Math.floor(y/10)*10
 const index=(x,y)=>((y%10+10)%10)*10+(x%10+10)%10
 export function createTiles({demo,shard,paint,report,read,sectors=new Map(),refreshAll=false}){
   const badges=new Map(),icons=new Map(),layouts=new Map()
+  const untrack=trackGraphics(counts=>{
+    const count=tile=>{
+      if(!tile?.width)return
+      counts[4]++
+      counts[5]+=tile.width*tile.height
+    }
+    for(const s of sectors.values()){
+      count(s.terrain);count(s.preview);count(s.overlay?.tile)
+    }
+    for(const tile of layouts.values())count(tile)
+    for(const tile of icons.values())count(tile)
+  })
   const samples=[],errors=new Map()
   let alive=true,visible=[],layer='owners',pending=false,revision=0
   const caches=shard&&!demo?{terrain:terrainCache,minerals:mineralCache}:{}
@@ -101,8 +129,8 @@ export function createTiles({demo,shard,paint,report,read,sectors=new Map(),refr
   const kinds=()=>refreshAll?['terrain','minerals','nodes']:fields[layer]?['terrain',layer]:['terrain']
   const fresh=(block,kind)=>block[kind]&&Date.now()<block.until[kind]
   function install(block,kind,values){
-    block[kind]=kind==='terrain'?terrainTile(values):values
-    if(block.overlay?.mode===kind)block.overlay=null
+    block[kind]=kind==='terrain'?terrainTile(values,block.terrain||block.preview||undefined):values
+    if(block.overlay?.mode===kind)dropOverlay(block)
     if(kind==='terrain')block.preview=null
     delete block.cached[kind]
     const age=kind==='nodes'?30000:mapAge(kind)
@@ -192,7 +220,7 @@ export function createTiles({demo,shard,paint,report,read,sectors=new Map(),refr
       for(const sector of group){
         if(!visible.includes(sector)){
           delete sector.cached[kind]
-          if(terrain)sector.preview=null
+          if(terrain&&sector.preview){sector.preview.width=0;sector.preview=null}
           continue
         }
         const values=sectorValues(sector,data)
@@ -202,7 +230,7 @@ export function createTiles({demo,shard,paint,report,read,sectors=new Map(),refr
           const {x,y}=sector
           for(const key of [sector.key,(x-10)+','+y,(x+10)+','+y,x+','+(y-10),x+','+(y+10)]){
             const s=sectors.get(key)
-            if(s?.overlay?.mode==='nodes')s.overlay=null
+            if(s?.overlay?.mode==='nodes')dropOverlay(s)
           }
         }
       }
@@ -213,6 +241,11 @@ export function createTiles({demo,shard,paint,report,read,sectors=new Map(),refr
       pending=false
       if(alive)setTimeout(load,0)
     }
+  }
+  function dropLayout(name){
+    const tile=layouts.get(name)
+    if(tile)tile.width=0
+    layouts.delete(name)
   }
   function badge(cell){
     if(!cell.badge)return
@@ -269,7 +302,7 @@ export function createTiles({demo,shard,paint,report,read,sectors=new Map(),refr
       // Keep units only for rooms with an active subscription. A later
       // visit can show fixed markers immediately without stale creeps.
       watched=new Set(names)
-      for(const name of layouts.keys())if(!watched.has(name))layouts.delete(name)
+      for(const name of layouts.keys())if(!watched.has(name))dropLayout(name)
       previews??=layoutPreviews(shard,world,(name,objects)=>{
         if(current()&&watched.has(name)&&!layouts.has(name)){
           layouts.set(name,layoutTile(objects,world.colors))
@@ -290,22 +323,30 @@ export function createTiles({demo,shard,paint,report,read,sectors=new Map(),refr
       const tile=layouts.get(room)
       layouts.delete(room)
       layouts.set(room,layoutTile(objects,world.colors,tile))
-      if(layouts.size>800)layouts.delete(layouts.keys().next().value)
+      if(layouts.size>800)dropLayout(layouts.keys().next().value)
       paint()
     },
     layoutFor(name){return layouts.get(name)},
     overlay(region,world,pixels,mode){
-      if(mode==='layout')return
       let block=sectors.get(region.key)
+      if(mode==='layout'){
+        if(block?.overlay)dropOverlay(block)
+        return
+      }
       const group=mode==='owners'?world.sectors.get(region.key):block?.[mode]
-      if(!group)return
+      if(!group){
+        if(block?.overlay)dropOverlay(block)
+        return
+      }
       if(!block){block=region;sectors.set(region.key,block)}
       // Quantize the raster size, not the camera. Reuse it over an entire
       // range of zoom levels and through arbitrary fractional translations.
       const s=pixels<22?20:pixels<38?34:pixels<62?56:pixels<150?96:160
       const prior=block.overlay
       if(prior?.mode===mode&&prior.s===s&&(!prior.loading||prior.rev===revision))return prior.tile
-      const tile=surface(10*s),g=tile.getContext('2d')
+      if(prior&&prior.s!==s)dropOverlay(block)
+      const tile=block.overlay?.tile||surface(10*s),g=tile.getContext('2d')
+      if(block.overlay)g.clearRect(0,0,tile.width,tile.height)
       const loading=mode==='owners'?drawOwners(g,region,group,s):drawStats(g,region,group,s,mode)
       block.overlay={tile,s,mode,loading,rev:revision}
       return tile
@@ -333,10 +374,15 @@ export function createTiles({demo,shard,paint,report,read,sectors=new Map(),refr
         prime(block)
         return block
       })
+      // Retain packed terrain in the sector cache. Each decoded sector
+      // costs ~1 MiB, so keep only a small trail beyond the prefetched area.
       const keep=new Set(visible)
       for(const [key,block] of sectors){
-        if(!keep.has(block))block.overlay=null
-        if(sectors.size>Math.max(48,visible.length)&&!keep.has(block))sectors.delete(key)
+        if(!keys.has(key))dropOverlay(block)
+        if(!keep.has(block)&&sectors.size>visible.length+8){
+          releaseBlock(block)
+          sectors.delete(key)
+        }
       }
       if(demo||world.layoutTime>=epoch&&Date.now()-world.layoutTime<mapAge('buildings')){
         for(const [name,buildings] of world.layouts)if(!layouts.has(name)&&(!previews||watched.has(name)))
@@ -346,12 +392,18 @@ export function createTiles({demo,shard,paint,report,read,sectors=new Map(),refr
       paint()
     },
     dispose(){
+      untrack()
       alive=false;visible=[]
       previews?.dispose()
       for(const s of sectors.values()){
-        s.overlay=null;s.cached=null;s.preview=null;s.expiry=null
+        dropOverlay(s)
+        if(s.preview)s.preview.width=0
+        s.cached=null;s.preview=null;s.expiry=null
       }
-      badges.clear();layouts.clear()
+      for(const image of badges.values())if(image)image.onload=image.onerror=null
+      for(const tile of icons.values())tile.width=0
+      for(const tile of layouts.values())tile.width=0
+      badges.clear();icons.clear();layouts.clear()
     }
   }
 }

@@ -105,6 +105,7 @@ async fn forward(
     key: &str,
     channel: &Channel<Value>,
     frame: Value,
+    logs: &crate::diagnostics::Logs,
 ) -> Reply {
     if frame["generation"] != auth["generation"] || access(dir) != *auth {
         return Err(OFF.into());
@@ -114,30 +115,47 @@ async fn forward(
     if spec["_meta"]["source"] != "desktop" {
         return Err("Invalid tool".into());
     }
-    let id = nonce()?;
-    let (tx, rx) = oneshot::channel();
-    {
-        let mut guard = CURRENT.lock().unwrap();
-        let l = guard.as_mut().filter(|l| l.id == key).ok_or(OFF)?;
-        l.waiting = Some((id.clone(), tx, params.clone()));
+    let tool = spec["name"].as_str().unwrap_or("unknown");
+    let start = std::time::Instant::now();
+    logs.mcp(tool, None, None);
+    let result = async {
+        let id = nonce()?;
+        let (tx, rx) = oneshot::channel();
+        {
+            let mut guard = CURRENT.lock().unwrap();
+            let l = guard.as_mut().filter(|l| l.id == key).ok_or(OFF)?;
+            l.waiting = Some((id.clone(), tx, params.clone()));
+        }
+        channel
+            .send(json!({"id":id,"shard":auth["shard"],"params":params}))
+            .map_err(|_| OFF)?;
+        let reply = timeout(Duration::from_secs(150), rx)
+            .await
+            .map_err(|_| LOST)?
+            .map_err(|_| LOST)?;
+        if access(dir) != *auth {
+            return Err(OFF.into());
+        }
+        if let Some(err) = reply["error"].as_str() {
+            return Err(err.chars().take(250).collect());
+        }
+        Ok(reply["result"].clone())
     }
-    channel
-        .send(json!({"id":id,"shard":auth["shard"],"params":params}))
-        .map_err(|_| OFF)?;
-    let reply = timeout(Duration::from_secs(150), rx)
-        .await
-        .map_err(|_| LOST)?
-        .map_err(|_| LOST)?;
-    if access(dir) != *auth {
-        return Err(OFF.into());
-    }
-    if let Some(err) = reply["error"].as_str() {
-        return Err(err.chars().take(250).collect());
-    }
-    Ok(reply["result"].clone())
+    .await;
+    logs.mcp(
+        tool,
+        Some(start.elapsed().as_millis()),
+        Some(result.is_ok()),
+    );
+    result
 }
 
-pub fn listen(dir: PathBuf, auth: Value, channel: Channel<Value>) -> Result<(), String> {
+pub fn listen(
+    dir: PathBuf,
+    auth: Value,
+    channel: Channel<Value>,
+    logs: crate::diagnostics::Logs,
+) -> Result<(), String> {
     stop();
     let id = nonce()?;
     let path = address(&id);
@@ -164,7 +182,20 @@ pub fn listen(dir: PathBuf, auth: Value, channel: Channel<Value>) -> Result<(), 
             )
             .await
             {
-                let reply = match forward(&dir, &auth, &key, &channel, frame).await {
+                use std::os::windows::io::AsRawHandle;
+                let mut pid = 0;
+                let _client = if unsafe {
+                    windows_sys::Win32::System::Pipes::GetNamedPipeClientProcessId(
+                        stream.as_raw_handle(),
+                        &mut pid,
+                    )
+                } != 0
+                {
+                    Some(logs.track(pid, "mcpClient"))
+                } else {
+                    None
+                };
+                let reply = match forward(&dir, &auth, &key, &channel, frame, &logs).await {
                     Ok(data) => json!({"result":data}),
                     Err(err) => json!({"error":err}),
                 };

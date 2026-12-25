@@ -2,10 +2,63 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {bounds,detailTiles,limitView,locationOf,regions,regionRooms,roomAt,showLayout,worldIndex,worldLevel,worldScale} from '../ui/world.js'
 import {connections,layerData,layoutPixels,mapValue,nodeStatus,sectorValues} from '../ui/world-layers.js'
-import {createTiles,paintWorld,worldGrid} from '../ui/world-tiles.js'
+import {createTiles,paintWorld,worldGrid,releaseSectors} from '../ui/world-tiles.js'
 import {terrainCache} from '../ui/map-terrain.js'
 
+import {graphicsStats} from '../ui/diagnostics.js'
+
+test('world tiles keep a short trail and dispose offscreen raster storage',t=>{
+  global.document={createElement:()=>({getContext:()=>({clearRect(){}})})}
+  t.after(()=>{delete global.document})
+  const tile=()=>({width:500,height:500})
+  const sectors=new Map(Array.from({length:45},(_,i)=>['old'+i,{terrain:tile(),overlay:{tile:tile()},preview:tile()}]))
+  const {terrain,preview,overlay}=sectors.get('old0')
+  const visible=tile()
+  sectors.set('0,0',{key:'0,0',x:0,y:0,terrain:visible,until:{terrain:Infinity}})
+  const tiles=createTiles({sectors,paint(){},report(){}})
+  const index=worldIndex(world,[],{})
+  t.after(()=>{tiles.dispose();releaseSectors(sectors)})
+  tiles.update({x:5,y:5,scale:100},{w:200,h:200},index)
+  assert.equal(sectors.size,9)
+  assert.equal(terrain.width+preview.width+overlay.tile.width,0)
+  assert.deepEqual(graphicsStats().slice(4),[17,17*500**2])
+  tiles.layout('E5S5',{},index)
+  const layout=tiles.layoutFor('E5S5')
+  assert.equal(layout.width,50)
+  tiles.dispose()
+  assert.equal(layout.width,0)
+  assert.deepEqual(graphicsStats().slice(4),[0,0])
+  assert.equal(visible.width,500)
+  releaseSectors(sectors)
+  assert.equal(visible.width,0)
+})
+
 const world={width:160,height:160},size={w:1769,h:1066}
+test('sector backing stores are reused as badges arrive and released on zoom or hide',t=>{
+  let cleared=0
+  global.document={createElement:()=>({getContext:()=>({clearRect(){cleared++}})})}
+  t.after(()=>{delete global.document})
+  const block={key:'0,0',x:0,y:0,terrain:{width:500},minerals:[]}
+  const sectors=new Map([[block.key,block]])
+  const tiles=createTiles({sectors})
+  const world={sectors:new Map([[block.key,{cells:[]}]])}
+  const a=tiles.overlay(block,world,160,'owners')
+  assert.equal(a.width,1600)
+  assert.equal(tiles.overlay(block,world,160,'minerals'),a)
+  assert.equal(cleared,1)
+  const b=tiles.overlay(block,world,45,'owners')
+  assert.equal(a.width,0)
+  assert.equal(b.width,560)
+  tiles.overlay(block,world,45,'layout')
+  assert.equal(b.width,0)
+  const c=tiles.overlay(block,world,160,'owners')
+  tiles.dispose()
+  assert.equal(c.width,0)
+  assert.equal(block.terrain.width,500)
+  releaseSectors(sectors)
+  assert.equal(block.terrain.width,0)
+  assert.equal(sectors.size,0)
+})
 test('hover mask shares all four drawn room edges across fractional zoom and render ratios',()=>{
   const view={x:-41.53,y:40.36,scale:worldScale(70)}
   const tiles={get(){},overlay(){},layoutFor:name=>name==='W41S40'}

@@ -288,7 +288,7 @@ fn private_invasion_stdio() -> Result<(), String> {
             });
             Ok(())
         });
-        bridge::listen(dir.clone(), auth, channel)?;
+        bridge::listen(dir.clone(), auth, channel, Default::default())?;
         let compare = move || -> Result<(), String> {
             let exe = std::env::current_exe()
                 .unwrap()
@@ -418,7 +418,7 @@ fn stdio_desktop_pipe_handles_consecutive_requests_without_replaying_answers() {
         .build()
         .unwrap()
         .block_on(async {
-            bridge::listen(dir.clone(), auth.clone(), channel).unwrap();
+            bridge::listen(dir.clone(), auth.clone(), channel, Default::default()).unwrap();
             tokio::task::spawn_blocking(move || {
                 for n in 0..32 {
                     let response = call(&dir, &auth, "order_book", json!({"resource":"energy"}));

@@ -282,7 +282,7 @@ pub async fn mcp_listen(
     {
         return Err("denied".into());
     }
-    bridge::listen(dir, auth, channel)?;
+    bridge::listen(dir, auth, channel, api.logs.clone())?;
     Ok(json!(true))
 }
 

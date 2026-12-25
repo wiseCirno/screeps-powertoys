@@ -1,5 +1,5 @@
-import {useEffect,useMemo,useRef,useState} from 'react'
-import {Box,Check,Eye,Flag,X} from 'lucide-react'
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
+import {Box,Check,Eye,Flag,Undo2,X} from 'lucide-react'
 import {Button} from './ui/button'
 import {Input} from './ui/input'
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from './ui/dialog'
@@ -7,7 +7,7 @@ import {IconButton} from './controls.jsx'
 import {t} from '../i18n.js'
 import {request,desc} from '../app.js'
 import {visibleObjects} from '../live-data.js'
-import {availability,flagColors,placementError,sampleName,structures} from '../room-actions.js'
+import {availability,flagColors,placementError,draftCapacity,siteDraft,sendSites,sampleName,structures} from '../room-actions.js'
 import './room-tools.css'
 
 const tools=[['view',Eye,'roomView'],['flag',Flag,'roomFlag'],['construct',Box,'roomConstruct']]
@@ -108,17 +108,31 @@ function Placement({kind,point,room,shard,account,simulate,problem,close,success
   </Dialog>
 }
 
-export function useRoomTools({account,shard,room,frame,simulate,enabled,onTile}){
+export function useRoomTools({account,shard,room,frame,simulate,enabled,hidden,onTile}){
   const [tool,choose]=useState('view'),[kind,pick]=useState(''),[point,place]=useState(null),[notice,report]=useState('')
+  const [{points,error},plan]=useState({points:[]})
+  const [progress,show]=useState(null)
+  const run=useRef(null)
   const objects=useMemo(()=>enabled&&frame&&tool!=='view'?visibleObjects(frame):[],[enabled,frame,tool])
   const available=useMemo(()=>availability(objects,account.profile.id),[objects,account])
+  const drawing=enabled&&kind!=='spawn'&&structures[kind]?.at(-1)>1
+  const check=tile=>placementError(kind,tile,room.terrain,objects,available)
+  const capacity=draftCapacity(kind,available,objects,account.profile.id)
+  const invalid=drawing&&(points.length>capacity?'roomLimit':points.map(check).find(Boolean))
+  const busy=!!progress
   function reset(next='view'){
+    run.current?.abort();run.current=null
     choose(next);place(null);pick(next==='flag'?'flag':'');report('')
+    plan({points:[]});show(null)
     if(next!=='view')onTile(null)
   }
-  useEffect(()=>{if(!enabled)reset()},[enabled])
+  useLayoutEffect(()=>{
+    if(!enabled)reset()
+    // Never carry a queue across rooms, replay mode or a disconnected session.
+    return ()=>run.current?.abort()
+  },[enabled])
   useEffect(()=>{
-    if(!notice)return
+    if(!notice||notice==='txUnknown')return
     const timer=setTimeout(()=>report(''),3600)
     return ()=>clearTimeout(timer)
   },[notice])
@@ -128,15 +142,39 @@ export function useRoomTools({account,shard,room,frame,simulate,enabled,onTile})
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
   },[tool,point])
+  function mark(from,to){
+    if(!drawing||run.current)return
+    report('')
+    plan(old=>siteDraft(old.points,from,to,capacity,check))
+  }
   function tap(tile,unit){
     if(!enabled||tool==='view'){onTile(tile,unit);return}
-    if(!kind)return
-    const error=placementError(kind,tile,room.terrain,objects,available)
-    report(error||'')
-    if(!error)place(tile)
+    if(!kind||run.current)return
+    if(drawing){mark(tile);return}
+    const issue=check(tile)
+    report(issue||'')
+    if(!issue)place(tile)
   }
-  const toolbar=enabled&&<>
-    {tool==='construct'&&!kind&&<section className="buildList">
+  async function submit(){
+    if(run.current||!drawing||!points.length||invalid)return
+    const controller=run.current=new AbortController()
+    const all=points.length
+    report('')
+    show({all,done:0})
+    await sendSites(kind,points,controller.signal,
+      input=>account.demo?simulate(input):request('room_place',{session:account.session,shard,name:room.name,input}),
+      (done,error)=>{
+        plan({points:points.slice(done),error})
+        show({all,done})
+        if(!error&&done===all)report(account.demo?'txSimulated':'roomPlaced')
+      })
+    if(controller.signal.aborted)return
+    run.current=null
+    show(null)
+  }
+  const issue=error||invalid||notice
+  const toolbar=!hidden&&<>
+    {enabled&&tool==='construct'&&!kind&&<section className="buildList">
       <header><Box size={16}/><b>{t('roomConstruct')}</b><IconButton icon={X} label={t('close')} onClick={()=>reset()}/></header>
       <div>{Object.keys(structures).map(key=><button key={key} type="button" data-kind={key}
         disabled={!available[key]} onClick={()=>pick(key)}>
@@ -146,17 +184,29 @@ export function useRoomTools({account,shard,room,frame,simulate,enabled,onTile})
       </button>)}</div>
     </section>}
     <div className="roomDock">
-      {(kind||notice)&&!point&&<div className="toolHint" role="status">
-        {notice?t(notice):<>{kind==='flag'?<Flag/>:<Structure kind={kind}/>}<b>{label(kind)}</b> · {t('roomPick')}</>}
+      {enabled&&(kind||notice)&&!point&&<div className="toolHint" role="status">
+        {drawing?<div className="siteDraft">
+          <div><Structure kind={kind}/><b>{label(kind)}</b><span>{shard} · {room.name}</span></div>
+          {issue?<p>{['denied','limited'].includes(issue)?desc(issue):t(issue)}</p>:!busy&&<p>{t('siteHint')}</p>}
+          <div>
+            <IconButton icon={X} label={t('roomCancel')} title={t('roomCancel')} onClick={()=>reset()}/>
+            <IconButton icon={Undo2} disabled={busy||!points.length} label={t('siteUndo')} title={t('siteUndo')}
+              onClick={()=>plan({points:points.slice(0,-1)})}/>
+            <Button className="siteSubmit" disabled={busy||!points.length||!!invalid||error==='txUnknown'} onClick={submit}>
+              <Check/>{busy?progress.done+' / '+progress.all:t('roomSite')+' · '+points.length}
+            </Button>
+          </div>
+        </div>:notice?t(notice):<>{kind==='flag'?<Flag/>:<Structure kind={kind}/>}<b>{label(kind)}</b> · {t('roomPick')}</>}
       </div>}
-      <div className="roomCapsule" role="group" aria-label={t('room')}>
+      <div className="roomCapsule" role="group" aria-label={t('room')} aria-busy={!enabled}>
         {tools.map(([id,Icon,title])=><IconButton key={id} icon={Icon} label={t(title)} aria-pressed={tool===id}
-          data-hint={t(title)} data-tool={id} onClick={()=>reset(tool===id&&(id==='flag'||!kind)?'view':id)}/>)}
+          disabled={busy||!enabled&&id!=='view'} data-hint={t(title)} data-tool={id}
+          onClick={()=>reset(tool===id&&(id==='flag'||!kind)?'view':id)}/>)}
       </div>
     </div>
-    {point&&<Placement {...{kind,point,room,shard,account,simulate}}
-      problem={placementError(kind,point,room.terrain,objects,available)}
+    {enabled&&point&&<Placement {...{kind,point,room,shard,account,simulate}}
+      problem={check(point)}
       close={()=>place(null)} success={()=>{reset();report(account.demo?'txSimulated':'roomPlaced')}}/>}
   </>
-  return {tap,toolbar,placing:enabled&&!!kind,point}
+  return {tap,toolbar,placing:enabled&&!!kind,point,stroke:drawing&&!busy?mark:null,draft:drawing?points:null}
 }

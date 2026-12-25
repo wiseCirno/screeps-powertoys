@@ -1,4 +1,4 @@
-import {boosts,bodyGroups,expandSquad,maxSquad,maxGroups,presets,squadPreset,entrances,groupIssue,validRoute} from './invasion-config.js'
+import {boosts,bodyGroups,spawnBudgetIssue,expandSquad,maxSquad,maxGroups,presets,squadPreset,entrances,groupIssue,validRoute} from './invasion-config.js'
 
 const keys=Object.fromEntries(Object.keys(presets).map(key=>[key.slice(3).toLowerCase(),key]))
 export const templates=Object.fromEntries(Object.entries(keys).map(([name,key])=>[name,
@@ -27,6 +27,8 @@ export function invasionUnits({preset,squad}){
       for(let i=0;i<count;i++)body.push(boost?{type,boost}:{type})
     }
     if(!body.some(p=>p.type==='move'))throw name+' needs MOVE'
+    const issue=spawnBudgetIssue(body,name)
+    if(issue)throw issue
     return {name,body}
   })
   if(groupIssue(units,'base')&&groupIssue(units,'controller'))throw 'Include an attacker, dismantler or claimer'

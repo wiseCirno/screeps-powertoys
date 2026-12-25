@@ -1,7 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {Trash2} from 'lucide-react'
 import {Button} from './ui/button'
-import {Input} from './ui/input'
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from './ui/dialog'
 import {request,desc} from '../app.js'
 import {removalAction,sameTarget} from '../room-actions.js'
@@ -10,14 +9,20 @@ import {t} from '../i18n.js'
 export function RemovalDialog({review,account,shard,room,objects,controller,canEdit,close,simulate}){
   const {key,target,name}=review
   const destroy=key==='roomDestroy'
-  const [typed,type]=useState(''),[status,set]=useState(''),[error,fail]=useState('')
+  const [armed,arm]=useState(false),[status,set]=useState(''),[error,fail]=useState('')
   const cancel=useRef(null),lock=useRef(false)
   const current=objects.find(o=>sameTarget(o,target))
   const present=!!current
   const valid=canEdit&&present&&removalAction(current,controller,account.profile.id)===key
   const busy=status==='sending',sent=status==='sent'
-  const confirmed=!destroy||typed.trim().toUpperCase()===room
-  const disabled=!valid||!confirmed||!!status||!!error
+  const disabled=!valid||!!status||!!error
+  useEffect(()=>{
+    if(!armed)return
+    const timer=setTimeout(()=>arm(false),4000)
+    const reset=()=>arm(false)
+    window.addEventListener('blur',reset)
+    return ()=>{clearTimeout(timer);window.removeEventListener('blur',reset)}
+  },[armed])
   // The game acknowledges an intent before processing it. Wait for the live
   // frame to show its effect, never retry a destructive request on timeout.
   useEffect(()=>{
@@ -27,14 +32,16 @@ export function RemovalDialog({review,account,shard,room,objects,controller,canE
     const timer=setTimeout(()=>fail('txUnknown'),12000)
     return ()=>clearTimeout(timer)
   },[status,sent,valid,canEdit,present,close])
-  async function submit(e){
-    if(e.detail>1||disabled||lock.current)return
+  async function submit(){
+    if(disabled||lock.current)return
+    if(destroy&&!armed){arm(true);return}
+    arm(false)
     lock.current=true
     set('sending')
     try{
       if(account.demo){simulate(current);close();return}
       const input={...target,confirmed:true}
-      if(destroy)input.confirmation=typed.trim().toUpperCase()
+      if(destroy)input.confirmation=room
       await request('room_remove',{session:account.session,shard,name:room,input})
       set('sent')
     }catch(e){
@@ -54,18 +61,15 @@ export function RemovalDialog({review,account,shard,room,objects,controller,canE
         {name&&<bdi>{name}</bdi>}
       </div>
       <p>{t(destroy?'roomDestroyWarning':'roomRemoveWarning')}</p>
-      {destroy&&<label>{t('roomTypeName')} <strong>{room}</strong>
-        <Input value={typed} autoComplete="off" spellCheck={false} disabled={!!status||!!issue}
-          onChange={e=>type(e.target.value)}/>
-      </label>}
       {issue?<p role="alert">{issue.startsWith('room')||issue==='txUnknown'?t(issue):desc(issue)}</p>:
         sent&&<p role="status">{t('roomAwaitRemoval')}</p>}
       <div className="placementActions">
         <Button type="button" ref={cancel} variant="ghost" disabled={busy} onClick={close}>
           {t(sent||issue?'close':'roomCancel')}
         </Button>
-        <Button type="button" disabled={disabled} className="confirmRemoval" onClick={submit}>
-          {busy?t('loading'):t(key)}
+        <Button type="button" disabled={disabled} className="confirmRemoval" data-armed={armed}
+          onBlur={()=>arm(false)} onKeyDown={e=>{if(e.repeat)e.preventDefault()}} onClick={submit}>
+          {busy?t('loading'):t(armed?'roomConfirmAgain':key)}
         </Button>
       </div>
     </DialogContent>

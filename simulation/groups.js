@@ -1,5 +1,5 @@
 import C from '@screeps/common/lib/constants.js'
-import {maxGroups,maxSquad,validRoute} from '../ui/invasion-config.js'
+import {spawnBudgetIssue,maxGroups,maxSquad,validRoute} from '../ui/invasion-config.js'
 import {invasionOptions} from '../ui/mcp-invasion.js'
 import {attacker,assault} from './assault.js'
 import {range,resolveMoves,tile} from './formation.js'
@@ -31,6 +31,8 @@ export function battalions(input){
     const group={units,mission,route,gates:gatesFor(entry,terrain),start:total,index,ids:[],
       pending:units.length,waypoint:0,controllerAttacks:0,damage:0,target:null}
     for(const unit of units){
+      const issue=spawnBudgetIssue(unit.body,unit.name)
+      if(issue)throw new RangeError(issue)
       const id='sim-unit-'+total++
       byId.set(id,group)
       group.ids.push(id)

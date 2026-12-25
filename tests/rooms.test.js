@@ -4,17 +4,39 @@ import {locationOf,roomAt,focusRoom,pickRoom,limitView,zoomAt,adjacentRooms,worl
 import {advanceRoom,replayFrames,roomAnimationTime,liveObjects} from '../ui/live-data.js'
 import {bindCamera,interpolate,limitRoom,project,roomCenter,roomCrop,roomResolution,roomLayout,roomViewport,zoomAround} from '../ui/map-camera.js'
 import {tileAt} from '../ui/room-grid.js'
-import {renderModes,roomGraphics,worldPixelRatio} from '../ui/map-rendering.js'
+import {renderModes,roomBuffer,roomGraphics,worldPixelRatio} from '../ui/map-rendering.js'
 import {defaults} from '../ui/theme.js'
 import {badgeIcon} from '../ui/badge.js'
 
 const map={width:160,height:100},size={w:1260,h:800},middle={x:630,y:400}
 
-test('standard preserves the original room and world budgets, including old settings',()=>{
+test('quality buffers follow visible size while terrain masks use a separate budget',()=>{
+  assert.deepEqual(roomGraphics('quality',{width:1312,height:979},1.25),{size:1280,terrainSize:1536,fps:30})
+  assert.deepEqual(roomGraphics('quality',{width:3840,height:2160},2),{size:3072,terrainSize:2048,fps:30})
+})
+
+test('repeated sparse updates reuse history without changing previous ticks',()=>{
+  const first=advanceRoom(null,{tick:1,objects:{a:{x:4,body:[{hits:100}]},b:{x:5}}})
+  const next=advanceRoom(first,{tick:2,objects:{a:{x:4,body:{0:{hits:100}}},missing:null}})
+  assert.equal(next.tick,2)
+  assert.equal(next.objects,first.objects)
+  assert.equal(next.users,first.users)
+  const moved=advanceRoom(next,{tick:3,objects:{a:{x:6},b:null}})
+  assert.equal(moved.objects.a.body,first.objects.a.body)
+  assert.equal(moved.objects.b,undefined)
+  const damaged=advanceRoom(moved,{tick:4,objects:{a:{body:{0:{hits:50}}}}})
+  assert.equal(damaged.objects.a.body[0].hits,50)
+  assert.deepEqual(first.objects,{a:{x:4,body:[{hits:100}]},b:{x:5}})
+})
+
+test('standard sizes the square to its display area, including old settings',()=>{
   assert.equal(defaults.mapRendering,'standard')
   for(const mode of ['standard',undefined,'unknown']){
-    assert.deepEqual(roomGraphics(mode,null,1.5),{size:600,terrainSize:1536,fps:30})
-    assert.deepEqual(roomGraphics(mode,{width:900,height:1200},1.5),{size:1920,terrainSize:1920,fps:30})
+    assert.deepEqual(roomGraphics(mode,null,1.5),{size:600,terrainSize:768,fps:30})
+    assert.deepEqual(roomGraphics(mode,{width:900,height:1200},1.5),{size:1152,terrainSize:1280,fps:30})
+    const normal=roomGraphics(mode,{width:2048,height:1112},1.25)
+    assert.deepEqual(normal,{size:1152,terrainSize:1280,fps:30})
+    assert.deepEqual(normal,roomGraphics(mode,{width:1112,height:5000},1.25))
     assert.equal(worldPixelRatio(mode,3),2)
   }
 })
@@ -103,10 +125,15 @@ test('zoom keeps the world point and the room tile under the pointer all the way
   assert.equal(zoomAround(b,p,.01,square,limit).scale,.4)
 })
 test('room resolution accounts for output density with a bounded WebGL buffer',()=>{
-  assert.equal(roomResolution(800,1),1600)
+  assert.equal(roomResolution(800,1),1024)
   assert.equal(roomResolution(1200,1.5),1920)
   assert.equal(roomResolution(2212,1),2304)
   assert.equal(roomResolution(3840,2),2304)
+  const layout=roomLayout({...roomCenter(),scale:5},roomViewport(2048,1112))
+  const crop=roomCrop(layout)
+  assert.equal(roomBuffer('standard',layout.side*crop.width,1.25),2304)
+  assert.equal(roomBuffer('performance',layout.side*crop.width,1.25),1280)
+  assert.equal(roomBuffer('quality',layout.side*crop.width,1.25),3072)
 })
 test('room boundaries scale and pan independently of the surrounding viewport',()=>{
   const viewport=roomViewport(1200,800)
@@ -163,7 +190,7 @@ test('zoom preserves the centered tile across the full viewport and restores ful
     assert.equal(layout.left+layout.side/2,400)
     assert.equal(layout.top+layout.side/2,380)
     assert.ok(crop.width>=layout.span/layout.side-1e-7)
-    assert.ok(crop.width<=1.55*layout.span/layout.side)
+    assert.ok(crop.width<=1.28*layout.span/layout.side)
     if(scale<=1.5)assert.deepEqual(crop,{x:0,y:0,width:1})
   }
 })
@@ -227,6 +254,31 @@ test('middle mouse pans without autoscroll, selection or navigation, and side bu
   assert.equal(menuBlocked,true)
   camera.dispose()
   assert.deepEqual(listeners,{})
+})
+
+test('a primary stroke can draw without moving the camera or suppressing the next tap',t=>{
+  const events={},strokes=[]
+  const surface={addEventListener:(key,fn)=>{events[key]=fn},removeEventListener(){},
+    getBoundingClientRect:()=>({left:0,top:0,width:100,height:100}),closest:()=>null,setPointerCapture(){}}
+  const saved=globalThis.cancelAnimationFrame
+  globalThis.cancelAnimationFrame=()=>{}
+  t.after(()=>{if(saved)globalThis.cancelAnimationFrame=saved;else delete globalThis.cancelAnimationFrame})
+  let taps=0,pans=0
+  const camera=bindCamera(surface,{size:()=>({w:100,h:100}),view:()=>({x:0,y:0,scale:1}),
+    tap:()=>taps++,stroke:start=>p=>strokes.push([start.x,p.x]),limit:v=>v,update:()=>pans++})
+  function fire(type,x,button=0){
+    events[type]({type,button,pointerType:'mouse',pointerId:1,target:surface,clientX:x,clientY:10,preventDefault(){}})
+  }
+  fire('pointerdown',10);fire('pointermove',35);fire('pointerup',50)
+  assert.deepEqual(strokes,[[10,35],[10,50]])
+  assert.equal(taps+pans,0)
+  fire('pointerdown',15,1);fire('pointermove',55,1);fire('pointerup',55,1)
+  assert.equal(pans,1)
+  fire('pointerdown',20);fire('pointercancel',25)
+  fire('pointerdown',20);fire('pointerup',20)
+  assert.equal(strokes.length,2)
+  assert.equal(taps,1)
+  camera.dispose()
 })
 
 test('navigation uses one native click per tap and suppresses drag clicks only',t=>{

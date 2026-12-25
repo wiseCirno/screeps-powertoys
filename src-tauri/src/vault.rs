@@ -104,9 +104,15 @@ mod platform {
 
 pub use platform::*;
 
+// These integration tests share the Windows credential store. Keep an entire
+// write/read/delete round trip together even when the test runner is parallel.
+#[cfg(all(test, windows))]
+pub(crate) static TEST_STORE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[cfg(all(test, windows))]
 #[test]
 fn isolated_windows_round_trip() {
+    let _store = TEST_STORE.lock().unwrap_or_else(|e| e.into_inner());
     let key = format!(
         "{TARGET}/test-{}-{:?}",
         std::process::id(),

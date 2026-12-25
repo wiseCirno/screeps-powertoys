@@ -1,6 +1,6 @@
 [package]
 name = "screeps-powertoys"
-version = "0.8.2"
+version = "0.8.5"
 edition = "2021"
 rust-version = "1.88"
 
@@ -27,8 +27,9 @@ v8 = "=158.1.0"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"
+webview2-com = "0.39"
 windows = { version = "0.62", features = ["Win32_Graphics_DirectWrite"] }
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_System_ProcessStatus", "Win32_System_Performance", "Win32_System_Pipes"] }
 
 [profile.release]
 strip = true

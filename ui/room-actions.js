@@ -69,6 +69,48 @@ export function placementError(kind,[x,y],terrain,objects,available){
   }
 }
 
+// This is the per-player ceiling. Only local sites are visible in this frame.
+export function draftCapacity(kind,available,objects,player){
+  const sites=objects.filter(o=>o.type==='constructionSite'&&o.user===player).length
+  return Math.max(0,Math.min(100-sites,available[kind]||0))
+}
+
+// Fill skipped cells on a fast stroke. Tapping toggles a single tile,
+// but painting across a selection twice never erases it.
+export function siteDraft(points,from,to,capacity,check){
+  const byTile=new Map(points.map(p=>[p[0]+50*p[1],p]))
+  if(!to&&byTile.delete(from[0]+50*from[1]))return {points:[...byTile.values()]}
+  const [x,y]=from,dx=to?to[0]-x:0,dy=to?to[1]-y:0
+  const steps=Math.max(Math.abs(dx),Math.abs(dy))
+  let error
+  for(let i=0;i<=steps;i++){
+    const p=steps?[Math.round(x+i*dx/steps),Math.round(y+i*dy/steps)]:from
+    const id=p[0]+50*p[1]
+    if(byTile.has(id))continue
+    if(byTile.size>=capacity){error='roomLimit';break}
+    const issue=check(p)
+    if(issue)error=issue
+    else byTile.set(id,p)
+  }
+  return {points:[...byTile.values()],error}
+}
+
+// Each intent goes through the regular placement gateway, one at a time.
+// The first failed or unconfirmed intent ends the batch. Never retry here.
+export async function sendSites(kind,points,signal,place,advance){
+  for(const [i,[x,y]] of points.entries()){
+    if(signal.aborted)return
+    try{
+      await place({kind,x,y})
+    }catch(e){
+      const error=['roomLimit','roomSpot','denied','limited'].includes(e)?e:'txUnknown'
+      if(!signal.aborted)advance(i+(error==='txUnknown'?1:0),error)
+      return
+    }
+    if(!signal.aborted)advance(i+1)
+  }
+}
+
 export function removalAction(o,controller,player){
   if(!player||!o||!o._id)return
   if(o.type==='flag'&&o.name&&(!o.user||o.user===player))return 'roomRemoveFlag'

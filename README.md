@@ -6,7 +6,7 @@ Screeps PowerToys is an unofficial Windows app for Screeps World. Compare room a
 
 ## Available features
 
-Select a name to jump to that section or open a screenshot for a closer look. All screenshots use the 0.8.2 demo account.
+Select a name to jump to that section or open a screenshot for a closer look. Screenshots use the built-in demo account.
 
 | [Overview](#overview) | [World map](#explore-a-shard) | [Market and transfers](#review-trades-and-transfers) |
 | :---: | :---: | :---: |
@@ -18,12 +18,12 @@ Select a name to jump to that section or open a screenshot for a closer look. Al
 
 | [Messages and settings](#use-the-desktop-tools) | [Local simulation](#local-invasion-simulator) | [MCP server](#mcp-server) |
 | :---: | :---: | :---: |
-| ![Sample inbox and conversation](docs/screenshots/v0.8.2/en/messages.png) | ![Two squads attacking a demo room, with the controller block and squad health visible](docs/screenshots/v0.8.2/en/raid.png) | ![MCP catalog and client setup](docs/screenshots/v0.8.2/en/mcp.png) |
+| ![Sample inbox and conversation](docs/screenshots/v0.8.2/en/messages.png) | ![Two squads attacking a demo room, with squad health in the side panel](docs/screenshots/v0.8.5/en/fight.png) | ![MCP catalog and client setup](docs/screenshots/v0.8.2/en/mcp.png) |
 
 ## Get started
 
 1. Choose the portable EXE or an English or Chinese MSI. The Windows x64 builds require WebView2 and are unsigned. If you still use Screeps Atlas, download the upgrade manually once.
-2. **Try the demo without a token.** On the sign-in screen, open **Settings → General → Debug mode**, then return and select the sample account.
+2. **Try the demo without a token.** On the sign-in screen, open **Settings → General → Show demo account**, then return and select the sample account.
 3. To connect your account, create a [restricted Screeps token](https://screeps.com/a/#!/account/auth-tokens) with the [permissions you need](docs/guide.md#endpoint-access). Remembered tokens use Windows Credential Manager. Local market and ledger archives survive sign-out.
 
 ## Overview
@@ -48,11 +48,11 @@ Compare candlesticks, moving averages and MACD with the order book. Place an ord
 
 ## Inspect a room or replay a fight
 
-Open a room from Overview, a map tile or a ranking. Click a tile to inspect a building and its rampart. Scrub the last 60 received frames or open an archived PvP tick when available. Live rooms also support some player decorations, two-color flags and construction sites. Demolition requires typing the room name.
+Open a room from Overview, a map tile or a ranking. Click a tile to inspect a building and its rampart. Scrub the last 60 received frames or open an archived PvP tick when available. Live rooms support some player decorations and two-color flags. Click or drag to plan roads, ramparts and other sites, then submit the selection together. Demolishing a completed structure takes two clicks on the confirmation button.
 
 | Replay timeline | Flag colors | Construction sites |
 | :---: | :---: | :---: |
-| ![Replay controls and controller details](docs/screenshots/v0.8.2/en/replay.png) | ![Flag name and colors](docs/screenshots/v0.8.2/en/flag.png) | ![Construction options and remaining slots](docs/screenshots/v0.8.2/en/build.png) |
+| ![Replay controls and controller details](docs/screenshots/v0.8.2/en/replay.png) | ![Flag name and colors](docs/screenshots/v0.8.2/en/flag.png) | ![A road planned across eight tiles](docs/screenshots/v0.8.5/en/roads.png) |
 
 ## Compare players and rooms
 
@@ -74,7 +74,7 @@ Search conversations, preview Markdown and choose which private messages trigger
 
 | Appearance and rendering | Diagnostic logs |
 | :---: | :---: |
-| ![Theme and rendering settings](docs/screenshots/v0.8.2/en/appearance.png) | ![Local diagnostic log settings](docs/screenshots/v0.8.2/en/diagnostics.png) |
+| ![Theme and rendering settings](docs/screenshots/v0.8.2/en/appearance.png) | ![Local diagnostic log settings](docs/screenshots/v0.8.5/en/diagnostics.png) |
 
 ## Local invasion simulator
 
@@ -84,14 +84,14 @@ Choose a room in **World → Invasion simulator**. Set squad routes, bodies and 
 
 | Squad routes | Squad status |
 | :---: | :---: |
-| ![Two independent routes](docs/screenshots/v0.8.2/en/routes.png) | ![Controller pressure and base assault](docs/screenshots/v0.8.2/en/squads-fight.png) |
+| ![Two independent routes](docs/screenshots/v0.8.5/en/routes.png) | ![Two squads in a local simulation](docs/screenshots/v0.8.5/en/fight.png) |
 
 <details>
 <summary>View creep loadouts and attack range</summary>
 
 | Body parts and boosts | Attack range |
 | :---: | :---: |
-| ![Body parts and boosts](docs/screenshots/v0.8.2/en/body.png) | ![Attack range of a selected creep](docs/screenshots/v0.8.2/en/range.png) |
+| ![Body parts and boosts](docs/screenshots/v0.8.5/en/body.png) | ![Attack range of a selected creep](docs/screenshots/v0.8.5/en/range.png) |
 
 </details>
 

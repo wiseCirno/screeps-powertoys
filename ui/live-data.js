@@ -6,11 +6,17 @@ const unsafe=new Set(['__proto__','constructor','prototype'])
 export function patch(base,delta){
   if(!delta||typeof delta!=='object'||Array.isArray(delta))return delta
   const array=Array.isArray(base)
-  const next=array?base.slice():{...base}
+  // A repeated value or an empty patch needs no new history branch.
+  // Keep the old array/object until the first effective change.
+  let next=base&&typeof base==='object'?base:{}
   for(const [key,value] of Object.entries(delta)){
     if(unsafe.has(key)||array&&(!/^\d{1,5}$/.test(key)||Number(key)>next.length))continue
+    const present=Object.hasOwn(next,key)
+    const updated=value===null?null:patch(present?next[key]:undefined,value)
+    if(value===null ? !present : present&&Object.is(next[key],updated))continue
+    if(next===base)next=array?base.slice():{...base}
     if(value===null)delete next[key]
-    else next[key]=patch(base?.[key],value)
+    else next[key]=updated
   }
   return next
 }

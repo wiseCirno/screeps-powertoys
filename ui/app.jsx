@@ -1,4 +1,4 @@
-import {monitor} from './diagnostics.js'
+import {diagnosticView,monitor} from './diagnostics.js'
 import {useSidebar} from './use-sidebar.js'
 import {Secondary,SectionLinks} from './components/secondary.jsx'
 import {useUpdates} from './use-updates.js'
@@ -113,7 +113,7 @@ const Field=memo(function Field(){
     <span className="legendArt">W0 N0　/　E0 S0</span>
   </div>
 })
-function Connect({begin,wait,error,previous,onRestore,onForget,debug,onSettings}){
+function Connect({begin,wait,error,previous,onRestore,onForget,showDemo,onSettings}){
   const field=useRef(null)
   const [show,toggle]=useState(false)
   const [remember,setRemember]=useState(stored('remember')!=='off')
@@ -142,7 +142,7 @@ function Connect({begin,wait,error,previous,onRestore,onForget,debug,onSettings}
       {previous&&!wait&&<div className="retry"><Button type="button" variant="outline" onClick={onRestore}>{t('retry')}</Button><Button type="button" variant="ghost" onClick={onForget}>{t('forget')}</Button></div>}
       <Button type="submit" className="cta" disabled={wait}>{wait?<><LoaderCircle className="animate-spin"/>{t(wait==='restore'?'restoring':'loading')}</>:<>{t('connect')}<ArrowRight/></>}</Button>
       <Button type="button" className="loginSettings" variant="ghost" disabled={wait} onClick={onSettings}><Settings2/>{t('settings')}</Button>
-      {debug&&<Button type="button" className="sample" variant="ghost" disabled={wait} onClick={()=>begin({demo:true})}>{t('preview')}<ChevronRight/></Button>}
+      {showDemo&&<Button type="button" className="sample" variant="ghost" disabled={wait} onClick={()=>begin({demo:true})}>{t('preview')}<ChevronRight/></Button>}
     </form><span className="notice"><ShieldCheck size={14}/> {t('notice')} · v{__VERSION__}</span></div>
   </div>
 }
@@ -192,7 +192,10 @@ function PowerToys(){
   }
   const [busy,waiting]=useState(desktop?'restore':false),[error,fail]=useState(''),[previous,retry]=useState(false)
   const [failedURL,linkError]=useState('')
-  const [options,setOptions]=useState(()=>({quickLimit:stored('quickLimit')==='on',debug:stored('debug')==='on',startMinimized:stored('startMinimized')==='on',tray:stored('tray')==='on',notify:stored('notify')!=='off',showSender:stored('showSender')==='on',showPreview:stored('showPreview')==='on'}))
+  const [options,setOptions]=useState(()=>({quickLimit:stored('quickLimit')==='on',showDemo:stored('debug')==='on',startMinimized:stored('startMinimized')==='on',tray:stored('tray')==='on',notify:stored('notify')!=='off',showSender:stored('showSender')==='on',showPreview:stored('showPreview')==='on'}))
+  useEffect(()=>{
+    diagnosticView({signedIn:!!user,page,tool,settings,room,tick,mode:theme.mapRendering})
+  },[user,page,tool,settings,room,tick,theme.mapRendering])
   const [trayError,setTrayError]=useState(false)
   useEffect(()=>{
     if(!user?.session||!remembered)return
@@ -201,9 +204,10 @@ function PowerToys(){
     return ()=>window.removeEventListener('referenceUpdated',update)
   },[user,shard,remembered])
   function changeOption(key,value){
-    save(key,value?'on':'off')
+    // Keep the original demo preference separate from native diagnostics.
+    save(key==='showDemo'?'debug':key,value?'on':'off')
     setOptions(o=>({...o,[key]:value}))
-    if(key==='debug'&&!value&&user?.demo)forget()
+    if(key==='showDemo'&&!value&&user?.demo)forget()
   }
   const surface=useRef(null)
   useLayoutEffect(()=>{if(surface.current)surface.current.scrollTop=0},[user,page,shard])
@@ -271,7 +275,7 @@ function PowerToys(){
     }
   },[user,settings,busy,go])
   async function begin({demo,token,remember,restore=false}){
-    if(demo&&!options.debug)return
+    if(demo&&!options.showDemo)return
     fail('');waiting(restore?'restore':'login')
     try{
       const account=demo?{demo:true,profile:{name:'Sandbox',id:'sample',badge:{type:5,param:12,color1:'#303b46',color2:'#a3ecd9',color3:'#ca7554'}}}:restore?
@@ -294,7 +298,7 @@ function PowerToys(){
   useEffect(()=>{
     if(!desktop)return
     let active=true
-    request('diagnostics',{action:'status'}).then(data=>{if(active)monitor(data.enabled,request)}).catch(()=>{})
+    request('diagnostics',{action:'status'}).then(data=>{if(active)monitor(data.enabled,request,data.debug)}).catch(()=>{})
     begin({restore:true})
     return ()=>{active=false;monitor(false)}
   },[])
@@ -319,9 +323,9 @@ function PowerToys(){
     <Frame release={updates.release} lang={lang} setLang={langChanged} scale={theme.scale} account={user} sidebar={sidebar} disabled={!!busy} history={history} go={go}/>
     {failedURL&&<div className="linkError" role="alert"><AlertCircle size={16}/><span>{t('browser')}<br/><code>{failedURL}</code></span><IconButton icon={X} label={t('close')} onClick={()=>linkError('')}/></div>}
     {user?.session&&remembered&&<Suspense fallback={null}><McpBridge key={user.session+shard} user={user} shard={shard}/></Suspense>}
-    <MapRendering.Provider value={theme.mapRendering}>
+    <MapRendering.Provider value={settings?null:theme.mapRendering}>
     <Suspense fallback={null}><div className="deck" data-collapsed={sidebar.collapsed||undefined} data-peek={sidebar.peek||undefined} data-return={returning||undefined}>
-      {!user?<div className="loginShell" inert={!!settings}><Connect debug={options.debug} onSettings={()=>go('settings')} begin={begin} wait={busy} error={error} previous={previous} onRestore={()=>begin({restore:true})} onForget={()=>forget().catch(err=>fail(String(err)))}/></div>:
+      {!user?<div className="loginShell" inert={!!settings}><Connect showDemo={options.showDemo} onSettings={()=>go('settings')} begin={begin} wait={busy} error={error} previous={previous} onRestore={()=>begin({restore:true})} onForget={()=>forget().catch(err=>fail(String(err)))}/></div>:
       <div className="shell dashboard" inert={secondary}>
         <Side quickLimit={options.quickLimit} user={user} badge={badge} page={page} go={go} onLogout={forget}/>
         <main ref={surface} className="surface" data-ui-scroll-container="">

@@ -4,7 +4,7 @@ import {marketChart,paginate,finance} from './mcp-data.js'
 import {readReference} from './reference.js'
 import {manualData} from './mcp-config.js'
 import {invasionOptions,templates,exitOffsets} from './mcp-invasion.js'
-import {boosts} from './invasion-config.js'
+import {boosts,maxSpawnEnergy,partCosts} from './invasion-config.js'
 import {worldPreferences} from './world-preferences.js'
 import {playerMatches} from './players.js'
 import {orderedOwners} from './activity.js'
@@ -69,6 +69,7 @@ export async function executeTool({id,user,shard,active,approve,verify},name,arg
       const report=await request('mcp_control',{action:'invasion',session,shard,data:{id}})
       if(!active())throw 'denied'
       return options?{...report,squad:options.squad}:{...report,templates,boosts,defaultPreset:'quad',
+        maxSpawnEnergy,partCosts:Object.fromEntries(Object.keys(boosts).map(type=>[type,partCosts[type]])),
         example:{groups:[{preset:'claim',mission:'controller'},{preset:'mass',mission:'base'}]}}
     }
     case 'room_map':{

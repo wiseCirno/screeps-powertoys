@@ -2,10 +2,52 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {createTerrainCache,packTerrain} from '../ui/map-terrain.js'
 import {roomFlags,availability,placementError,sampleName,placeSample,withSampleSites,structures,
-  removalAction,removalTarget,sameTarget,removeSample} from '../ui/room-actions.js'
+  siteDraft,draftCapacity,sendSites,removalAction,removalTarget,sameTarget,removeSample} from '../ui/room-actions.js'
 import {advanceRoom,visibleObjects} from '../ui/live-data.js'
 
 const ground='0123'.repeat(625),plain='0'.repeat(2500)
+test('site planning fills skipped cells, deduplicates strokes and lets a tap remove one tile',()=>{
+  const check=([x])=>x===7?'roomSpot':undefined
+  const a=siteDraft([], [5,5],[9,9],10,check)
+  assert.equal(a.error,'roomSpot')
+  assert.deepEqual(a.points,[[5,5],[6,6],[8,8],[9,9]])
+  const b=siteDraft(a.points,[9,9],[5,5],10,check)
+  assert.deepEqual(b,a)
+  assert.deepEqual(siteDraft(b.points,[6,6],null,3,check).points,[[5,5],[8,8],[9,9]])
+  const c=siteDraft([], [6,6],[10,6],2,check)
+  assert.deepEqual(c,{points:[[6,6],[8,6]],error:'roomLimit'})
+  assert.equal(siteDraft([], [6,6],[6,6],2,check).points.length,1)
+})
+
+test('site drafts respect structure limits and existing local sites',()=>{
+  const objects=Array.from({length:98},()=>({type:'constructionSite',user:'me'}))
+  objects.push({type:'constructionSite',user:'other'})
+  assert.equal(draftCapacity('road',{road:Infinity},objects,'me'),2)
+  assert.equal(draftCapacity('tower',{tower:1},objects,'me'),1)
+  assert.equal(draftCapacity('storage',{storage:0},objects,'me'),0)
+})
+
+test('placement stops on the first failure and excludes uncertain or accepted tiles from a subsequent draft',async()=>{
+  for(const reason of ['limited','roomSpot','network']){
+    const sent=[],events=[]
+    await sendSites('rampart',[[2,2],[3,3],[4,4]],new AbortController().signal,async input=>{
+      sent.push(input)
+      if(input.x===3)throw reason
+    },(done,error)=>events.push([done,error]))
+    assert.deepEqual(sent,[{kind:'rampart',x:2,y:2},{kind:'rampart',x:3,y:3}])
+    assert.deepEqual(events,[[1,undefined],reason==='network'?[2,'txUnknown']:[1,reason]])
+  }
+})
+
+test('cancelling a placement during an in-flight request stops the queue and ignores its callback',async()=>{
+  const controller=new AbortController(),sent=[]
+  await sendSites('road',[[2,2],[3,3]],controller.signal,async input=>{
+    sent.push(input)
+    controller.abort()
+  },()=>assert.fail('stale result'))
+  assert.deepEqual(sent,[{kind:'road',x:2,y:2}])
+})
+
 test('removal follows ownership and the reviewed object even on a shared tile',()=>{
   const mine={type:'controller',user:'me'},other={...mine,user:'other'}
   const structure={_id:'building',x:20,y:30,type:'spawn'}
